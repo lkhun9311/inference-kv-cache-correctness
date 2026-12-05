@@ -124,3 +124,15 @@ def test_empty_or_unreachable_runs_are_rejected(args):
     proc = run("fuzz.py", *args)
     assert proc.returncode == 2, proc.stderr[-3000:]
     assert "error:" in proc.stderr
+
+
+def test_broken_control_is_invalid_not_a_pass():
+    # If the local-prefill control itself reads the null block, the result says nothing about the load path.
+    src = vllm_src()
+    code = ("import sys, repro_pd_full_prompt_load as r\n"
+            "r.local_prefill = lambda: [1]\n"
+            "sys.exit(r.main())\n")
+    env = {**os.environ, "PYTHONPATH": f"{src}:{HERE}", "PYTHONDONTWRITEBYTECODE": "1"}
+    proc = subprocess.run([sys.executable, "-c", code], cwd=src, env=env, capture_output=True, text=True, timeout=900)
+    assert proc.returncode == 2, proc.stdout + proc.stderr[-3000:]
+    assert "result is invalid" in proc.stdout
