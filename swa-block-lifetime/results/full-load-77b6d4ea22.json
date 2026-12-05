@@ -30,7 +30,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 8
+  "remote_prefill": 3
  },
  {
   "seed": 1,
@@ -117,7 +117,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 10
+  "remote_prefill": 5
  },
  {
   "seed": 2,
@@ -294,7 +294,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 8
+  "remote_prefill": 1
  },
  {
   "seed": 4,
@@ -382,7 +382,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 2
+  "remote_prefill": 1
  },
  {
   "seed": 5,
@@ -399,23 +399,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 8,
-  "hits": 2,
-  "hit_tokens": 192,
-  "alloc_fail": 428,
-  "finished": 0,
-  "reads": 188508,
-  "preempted": 7,
+  "admitted": 32,
+  "hits": 14,
+  "hit_tokens": 1120,
+  "alloc_fail": 168,
+  "finished": 6,
+  "reads": 326791,
+  "preempted": 23,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 0,
-  "ext_async": 0,
-  "ext_tokens": 0,
-  "ext_failed": 0,
+  "ext_sync": 3,
+  "ext_async": 7,
+  "ext_tokens": 1681,
+  "ext_failed": 2,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 20
+  "remote_prefill": 2
  },
  {
   "seed": 6,
@@ -432,23 +432,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 17,
-  "hits": 2,
-  "hit_tokens": 64,
-  "alloc_fail": 458,
-  "finished": 7,
-  "reads": 77530,
-  "preempted": 8,
+  "admitted": 49,
+  "hits": 9,
+  "hit_tokens": 224,
+  "alloc_fail": 162,
+  "finished": 11,
+  "reads": 194074,
+  "preempted": 36,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 0,
-  "ext_async": 2,
-  "ext_tokens": 41,
-  "ext_failed": 0,
+  "ext_sync": 2,
+  "ext_async": 7,
+  "ext_tokens": 242,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 31
+  "remote_prefill": 1
  },
  {
   "seed": 7,
@@ -463,79 +463,25 @@
   "num_blocks": 24,
   "retention": null,
   "steps_arg": 200,
-  "ok": false,
-  "error": "read of reads=11 computed=27 n=1: null block g=1 req=4 pos=27",
-  "tail": [
-   [
-    "admit",
-    "3",
-    19,
-    0,
-    19,
-    true,
-    0
-   ],
-   [
-    "loaded",
-    "3",
-    18
-   ],
-   [
-    "resume",
-    "3",
-    18,
-    1
-   ],
-   [
-    "step",
-    "3",
-    19,
-    1,
-    0
-   ],
-   [
-    "free",
-    "3"
-   ],
-   [
-    "admit",
-    "4",
-    28,
-    0,
-    28,
-    true,
-    0
-   ],
-   [
-    "loaded",
-    "4",
-    27
-   ],
-   [
-    "resume",
-    "4",
-    27,
-    1
-   ]
-  ],
-  "steps": 54,
-  "admitted": 6,
-  "hits": 2,
-  "hit_tokens": 24,
-  "alloc_fail": 85,
-  "finished": 4,
-  "reads": 1813,
-  "preempted": 1,
+  "ok": true,
+  "steps": 200,
+  "admitted": 44,
+  "hits": 5,
+  "hit_tokens": 36,
+  "alloc_fail": 133,
+  "finished": 24,
+  "reads": 14012,
+  "preempted": 16,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 3,
-  "ext_async": 2,
-  "ext_tokens": 65,
-  "ext_failed": 0,
+  "ext_sync": 13,
+  "ext_async": 20,
+  "ext_tokens": 484,
+  "ext_failed": 3,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 22
+  "remote_prefill": 11
  },
  {
   "seed": 8,
@@ -570,9 +516,13 @@
     5
    ],
    [
+    "preempt_for_space",
+    "3"
+   ],
+   [
     "step",
-    "3",
-    5,
+    "1",
+    4,
     1,
     0
    ],
@@ -583,14 +533,7 @@
    [
     "step",
     "1",
-    4,
-    1,
-    0
-   ],
-   [
-    "step",
-    "3",
-    6,
+    5,
     1,
     0
    ],
@@ -612,8 +555,8 @@
   "hit_tokens": 0,
   "alloc_fail": 2,
   "finished": 1,
-  "reads": 849,
-  "preempted": 0,
+  "reads": 828,
+  "preempted": 1,
   "accepted": 0,
   "rejected": 0,
   "ext_sync": 0,
@@ -639,76 +582,76 @@
   "retention": 32,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=3 computed=14 n=1: null block g=1 req=18 pos=14",
+  "error": "read of reads=39 computed=50 n=1: null block g=1 req=10 pos=50",
   "tail": [
    [
-    "free",
-    "17"
-   ],
-   [
-    "step",
-    "15",
-    79,
-    1,
-    0
-   ],
-   [
-    "step",
-    "16",
-    39,
-    1,
-    0
+    "preempt_for_space",
+    "10"
    ],
    [
     "admit",
-    "18",
-    15,
+    "10",
+    51,
     0,
-    15,
+    51,
     true,
     0
    ],
    [
     "step",
-    "15",
-    80,
+    "9",
+    48,
     1,
     0
    ],
    [
-    "free",
-    "16"
+    "step",
+    "8",
+    16,
+    1,
+    0
+   ],
+   [
+    "step",
+    "9",
+    49,
+    1,
+    0
+   ],
+   [
+    "preempt",
+    "8"
    ],
    [
     "loaded",
-    "18",
-    14
+    "10",
+    50
    ],
    [
     "resume",
-    "18",
-    14,
+    "10",
+    50,
     1
    ]
   ],
-  "steps": 109,
-  "admitted": 27,
-  "hits": 5,
-  "hit_tokens": 104,
-  "alloc_fail": 91,
-  "finished": 17,
-  "reads": 41603,
+  "steps": 53,
+  "admitted": 18,
+  "hits": 1,
+  "hit_tokens": 16,
+  "alloc_fail": 27,
+  "finished": 8,
+  "reads": 17335,
   "preempted": 8,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 2,
-  "ext_async": 5,
-  "ext_tokens": 152,
+  "ext_sync": 4,
+  "ext_async": 3,
+  "ext_tokens": 154,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 15
+  "remote_prefill": 1
  },
  {
   "seed": 10,
@@ -725,23 +668,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 13,
-  "hits": 0,
-  "hit_tokens": 0,
-  "alloc_fail": 378,
+  "admitted": 36,
+  "hits": 4,
+  "hit_tokens": 160,
+  "alloc_fail": 165,
   "finished": 6,
-  "reads": 101648,
-  "preempted": 5,
+  "reads": 140982,
+  "preempted": 27,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 0,
-  "ext_async": 2,
-  "ext_tokens": 94,
-  "ext_failed": 1,
+  "ext_sync": 3,
+  "ext_async": 8,
+  "ext_tokens": 801,
+  "ext_failed": 2,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 54
+  "remote_prefill": 2
  },
  {
   "seed": 11,
@@ -756,25 +699,80 @@
   "num_blocks": 40,
   "retention": 0,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 27,
+  "ok": false,
+  "error": "read of reads=79 computed=95 n=1: null block g=1 req=2 pos=95",
+  "tail": [
+   [
+    "step",
+    "0",
+    17,
+    1,
+    0
+   ],
+   [
+    "step",
+    "1",
+    44,
+    1,
+    0
+   ],
+   [
+    "preempt_for_space",
+    "2"
+   ],
+   [
+    "admit",
+    "2",
+    96,
+    0,
+    96,
+    true,
+    0
+   ],
+   [
+    "step",
+    "0",
+    18,
+    1,
+    0
+   ],
+   [
+    "step",
+    "1",
+    45,
+    1,
+    0
+   ],
+   [
+    "loaded",
+    "2",
+    95
+   ],
+   [
+    "resume",
+    "2",
+    95,
+    1
+   ]
+  ],
+  "steps": 7,
+  "admitted": 4,
   "hits": 0,
   "hit_tokens": 0,
-  "alloc_fail": 149,
-  "finished": 18,
-  "reads": 62069,
-  "preempted": 6,
+  "alloc_fail": 1,
+  "finished": 0,
+  "reads": 1109,
+  "preempted": 1,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 11,
-  "ext_async": 14,
-  "ext_tokens": 1454,
+  "ext_sync": 1,
+  "ext_async": 2,
+  "ext_tokens": 152,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 62
+  "remote_prefill": 2
  },
  {
   "seed": 12,
@@ -878,25 +876,80 @@
   "num_blocks": 40,
   "retention": 32,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 52,
-  "hits": 9,
-  "hit_tokens": 216,
-  "alloc_fail": 124,
-  "finished": 34,
-  "reads": 61532,
-  "preempted": 12,
+  "ok": false,
+  "error": "read of reads=19 computed=27 n=1: null block g=1 req=5 pos=27",
+  "tail": [
+   [
+    "admit",
+    "5",
+    28,
+    0,
+    28,
+    true,
+    0
+   ],
+   [
+    "step",
+    "3",
+    23,
+    1,
+    0
+   ],
+   [
+    "step",
+    "4",
+    55,
+    1,
+    0
+   ],
+   [
+    "preempt_for_space",
+    "6"
+   ],
+   [
+    "step",
+    "3",
+    24,
+    1,
+    0
+   ],
+   [
+    "step",
+    "4",
+    56,
+    1,
+    0
+   ],
+   [
+    "loaded",
+    "5",
+    27
+   ],
+   [
+    "resume",
+    "5",
+    27,
+    1
+   ]
+  ],
+  "steps": 32,
+  "admitted": 11,
+  "hits": 0,
+  "hit_tokens": 0,
+  "alloc_fail": 10,
+  "finished": 3,
+  "reads": 9559,
+  "preempted": 5,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 8,
-  "ext_async": 8,
-  "ext_tokens": 512,
-  "ext_failed": 2,
+  "ext_sync": 1,
+  "ext_async": 4,
+  "ext_tokens": 162,
+  "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 15
+  "remote_prefill": 2
  },
  {
   "seed": 14,
@@ -984,7 +1037,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 14
+  "remote_prefill": 4
  },
  {
   "seed": 15,
@@ -1072,7 +1125,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 5
+  "remote_prefill": 1
  },
  {
   "seed": 16,
@@ -1105,7 +1158,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 13
+  "remote_prefill": 6
  },
  {
   "seed": 17,
@@ -1120,83 +1173,25 @@
   "num_blocks": 80,
   "retention": 0,
   "steps_arg": 200,
-  "ok": false,
-  "error": "read of reads=351 computed=398 n=1: null block g=1 req=18 pos=398",
-  "tail": [
-   [
-    "step",
-    "16",
-    32,
-    1,
-    0
-   ],
-   [
-    "step",
-    "17",
-    536,
-    1,
-    0
-   ],
-   [
-    "admit",
-    "18",
-    399,
-    0,
-    399,
-    true,
-    0
-   ],
-   [
-    "step",
-    "12",
-    539,
-    1,
-    0
-   ],
-   [
-    "step",
-    "16",
-    33,
-    1,
-    0
-   ],
-   [
-    "step",
-    "17",
-    537,
-    1,
-    0
-   ],
-   [
-    "loaded",
-    "18",
-    398
-   ],
-   [
-    "resume",
-    "18",
-    398,
-    1
-   ]
-  ],
-  "steps": 160,
-  "admitted": 36,
-  "hits": 10,
-  "hit_tokens": 4480,
-  "alloc_fail": 5,
-  "finished": 15,
-  "reads": 1305003,
+  "ok": true,
+  "steps": 200,
+  "admitted": 38,
+  "hits": 9,
+  "hit_tokens": 3968,
+  "alloc_fail": 4,
+  "finished": 17,
+  "reads": 1147653,
   "preempted": 14,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 13,
-  "ext_async": 14,
-  "ext_tokens": 7538,
+  "ext_sync": 17,
+  "ext_async": 13,
+  "ext_tokens": 8863,
   "ext_failed": 3,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 10
+  "remote_prefill": 5
  },
  {
   "seed": 18,
@@ -1212,82 +1207,73 @@
   "retention": 0,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=5 computed=12 n=1: null block g=1 req=19 pos=12",
+  "error": "read of reads=3 computed=10 n=1: null block g=1 req=17 pos=10",
   "tail": [
    [
     "step",
-    "18",
-    3,
+    "16",
+    14,
     1,
     0
    ],
    [
-    "step",
-    "18",
-    4,
-    2,
-    0
+    "preempt_for_space",
+    "17"
+   ],
+   [
+    "free",
+    "13"
    ],
    [
     "step",
-    "18",
-    6,
-    1,
-    0
-   ],
-   [
-    "step",
-    "18",
-    7,
+    "16",
+    15,
     1,
     0
    ],
    [
     "admit",
-    "19",
-    13,
-    0,
-    13,
+    "17",
+    11,
+    2,
+    9,
     true,
     0
    ],
    [
-    "step",
-    "18",
-    8,
-    1,
-    0
+    "free",
+    "16"
    ],
    [
     "loaded",
-    "19",
-    12
+    "17",
+    10
    ],
    [
     "resume",
-    "19",
-    12,
+    "17",
+    10,
     1
    ]
   ],
-  "steps": 52,
-  "admitted": 22,
-  "hits": 3,
-  "hit_tokens": 14,
+  "steps": 54,
+  "admitted": 27,
+  "hits": 7,
+  "hit_tokens": 56,
   "alloc_fail": 12,
-  "finished": 18,
-  "reads": 2702,
-  "preempted": 2,
+  "finished": 17,
+  "reads": 2766,
+  "preempted": 9,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 7,
-  "ext_async": 5,
-  "ext_tokens": 72,
+  "ext_sync": 6,
+  "ext_async": 7,
+  "ext_tokens": 90,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 11
+  "remote_prefill": 4
  },
  {
   "seed": 19,
@@ -1304,23 +1290,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 58,
-  "hits": 21,
-  "hit_tokens": 1120,
-  "alloc_fail": 14,
-  "finished": 39,
-  "reads": 156293,
-  "preempted": 15,
+  "admitted": 60,
+  "hits": 25,
+  "hit_tokens": 1408,
+  "alloc_fail": 23,
+  "finished": 34,
+  "reads": 184571,
+  "preempted": 20,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 14,
-  "ext_async": 12,
-  "ext_tokens": 1170,
-  "ext_failed": 0,
+  "ext_sync": 12,
+  "ext_async": 10,
+  "ext_tokens": 668,
+  "ext_failed": 3,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 19
+  "remote_prefill": 3
  },
  {
   "seed": 20,
@@ -1337,23 +1323,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 15,
-  "hits": 2,
-  "hit_tokens": 64,
-  "alloc_fail": 279,
-  "finished": 9,
-  "reads": 65172,
-  "preempted": 5,
+  "admitted": 34,
+  "hits": 8,
+  "hit_tokens": 240,
+  "alloc_fail": 137,
+  "finished": 14,
+  "reads": 87915,
+  "preempted": 14,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 1,
-  "ext_async": 10,
-  "ext_tokens": 507,
-  "ext_failed": 0,
+  "ext_sync": 9,
+  "ext_async": 18,
+  "ext_tokens": 1153,
+  "ext_failed": 3,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 18
+  "remote_prefill": 4
  },
  {
   "seed": 21,
@@ -1369,76 +1355,82 @@
   "retention": 8,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=23 computed=31 n=1: null block g=1 req=28 pos=31",
+  "error": "read of reads=5 computed=13 n=1: null block g=1 req=28 pos=13",
   "tail": [
    [
     "step",
-    "26",
-    50,
+    "27",
+    29,
     1,
     0
    ],
    [
     "step",
-    "27",
-    41,
+    "26",
+    44,
     1,
     0
    ],
    [
     "admit",
-    "28",
-    32,
+    "25",
+    45,
     0,
-    32,
-    true,
-    0
-   ],
-   [
-    "preempt",
-    "25"
+    40,
+    false,
+    5
    ],
    [
     "step",
-    "26",
-    51,
+    "27",
+    30,
     1,
     0
    ],
    [
-    "free",
-    "27"
+    "step",
+    "26",
+    45,
+    1,
+    0
+   ],
+   [
+    "step",
+    "25",
+    45,
+    1,
+    0
    ],
    [
     "loaded",
     "28",
-    31
+    13
    ],
    [
     "resume",
     "28",
-    31,
+    13,
     1
    ]
   ],
-  "steps": 94,
-  "admitted": 33,
-  "hits": 9,
-  "hit_tokens": 128,
-  "alloc_fail": 7,
-  "finished": 26,
-  "reads": 33592,
-  "preempted": 5,
+  "steps": 93,
+  "admitted": 37,
+  "hits": 11,
+  "hit_tokens": 176,
+  "alloc_fail": 4,
+  "finished": 25,
+  "reads": 33775,
+  "preempted": 7,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 4,
-  "ext_async": 3,
-  "ext_tokens": 188,
-  "ext_failed": 0,
+  "ext_sync": 5,
+  "ext_async": 4,
+  "ext_tokens": 218,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 7
+  "remote_prefill": 3
  },
  {
   "seed": 22,
@@ -1525,7 +1517,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 2
+  "remote_prefill": 1
  },
  {
   "seed": 23,
@@ -1618,7 +1610,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 2
+  "remote_prefill": 1
  },
  {
   "seed": 24,
@@ -1635,23 +1627,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 34,
+  "admitted": 45,
   "hits": 7,
-  "hit_tokens": 1472,
-  "alloc_fail": 121,
-  "finished": 18,
-  "reads": 750393,
-  "preempted": 14,
+  "hit_tokens": 768,
+  "alloc_fail": 137,
+  "finished": 15,
+  "reads": 904017,
+  "preempted": 26,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 7,
+  "ext_sync": 10,
   "ext_async": 7,
-  "ext_tokens": 3180,
-  "ext_failed": 0,
+  "ext_tokens": 4047,
+  "ext_failed": 2,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 13
+  "remote_prefill": 2
  },
  {
   "seed": 25,
@@ -1740,7 +1732,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 19
+  "remote_prefill": 7
  },
  {
   "seed": 26,
@@ -1757,23 +1749,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 18,
+  "admitted": 35,
   "hits": 2,
-  "hit_tokens": 144,
-  "alloc_fail": 340,
-  "finished": 10,
-  "reads": 92218,
-  "preempted": 6,
+  "hit_tokens": 80,
+  "alloc_fail": 154,
+  "finished": 11,
+  "reads": 165488,
+  "preempted": 23,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 3,
-  "ext_async": 4,
-  "ext_tokens": 413,
+  "ext_sync": 7,
+  "ext_async": 6,
+  "ext_tokens": 828,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 59
+  "remote_prefill": 2
  },
  {
   "seed": 27,
@@ -1790,23 +1782,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 17,
-  "hits": 3,
-  "hit_tokens": 640,
-  "alloc_fail": 251,
-  "finished": 9,
-  "reads": 702187,
-  "preempted": 5,
+  "admitted": 39,
+  "hits": 13,
+  "hit_tokens": 2176,
+  "alloc_fail": 157,
+  "finished": 11,
+  "reads": 1127339,
+  "preempted": 25,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 1,
-  "ext_async": 6,
-  "ext_tokens": 1985,
-  "ext_failed": 0,
+  "ext_sync": 11,
+  "ext_async": 4,
+  "ext_tokens": 4446,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 11
+  "remote_prefill": 1
  },
  {
   "seed": 28,
@@ -1822,25 +1814,18 @@
   "retention": 8,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=7 computed=10 n=1: null block g=1 req=34 pos=10",
+  "error": "read of reads=7 computed=10 n=1: null block g=1 req=7 pos=10",
   "tail": [
    [
     "step",
-    "32",
-    13,
-    1,
-    0
-   ],
-   [
-    "step",
-    "33",
-    8,
-    1,
+    "6",
+    7,
+    5,
     0
    ],
    [
     "admit",
-    "34",
+    "7",
     11,
     0,
     11,
@@ -1849,52 +1834,59 @@
    ],
    [
     "free",
-    "32"
+    "5"
    ],
    [
     "step",
-    "33",
-    9,
+    "6",
+    12,
+    2,
+    0
+   ],
+   [
+    "step",
+    "6",
+    14,
     1,
     0
    ],
    [
     "step",
-    "33",
-    10,
+    "6",
+    15,
     1,
     0
    ],
    [
     "loaded",
-    "34",
+    "7",
     10
    ],
    [
     "resume",
-    "34",
+    "7",
     10,
     1
    ]
   ],
-  "steps": 107,
-  "admitted": 39,
-  "hits": 3,
-  "hit_tokens": 18,
-  "alloc_fail": 7,
-  "finished": 33,
-  "reads": 4478,
+  "steps": 22,
+  "admitted": 10,
+  "hits": 1,
+  "hit_tokens": 8,
+  "alloc_fail": 2,
+  "finished": 6,
+  "reads": 1219,
   "preempted": 1,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 8,
-  "ext_async": 10,
-  "ext_tokens": 123,
-  "ext_failed": 2,
+  "ext_sync": 1,
+  "ext_async": 4,
+  "ext_tokens": 37,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 12
+  "remote_prefill": 1
  },
  {
   "seed": 29,
@@ -1967,23 +1959,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 38,
-  "hits": 11,
-  "hit_tokens": 1280,
-  "alloc_fail": 82,
-  "finished": 15,
-  "reads": 492459,
-  "preempted": 19,
+  "admitted": 48,
+  "hits": 7,
+  "hit_tokens": 896,
+  "alloc_fail": 96,
+  "finished": 24,
+  "reads": 613669,
+  "preempted": 20,
   "accepted": 0,
   "rejected": 0,
   "ext_sync": 4,
-  "ext_async": 5,
-  "ext_tokens": 740,
-  "ext_failed": 0,
+  "ext_async": 10,
+  "ext_tokens": 2040,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 6
+  "remote_prefill": 5
  },
  {
   "seed": 31,
@@ -1999,77 +1991,76 @@
   "retention": 32,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=33 computed=34 n=1: null block g=1 req=23 pos=34",
+  "error": "read of reads=15 computed=16 n=1: null block g=1 req=12 pos=16",
   "tail": [
    [
-    "step",
-    "20",
-    14,
-    1,
-    0
-   ],
-   [
-    "step",
-    "19",
-    59,
-    1,
-    0
-   ],
-   [
     "free",
-    "20"
+    "11"
    ],
    [
     "admit",
-    "23",
-    35,
-    0,
-    35,
+    "12",
+    17,
+    16,
+    1,
     true,
     0
    ],
    [
+    "free",
+    "8"
+   ],
+   [
     "step",
-    "19",
-    60,
+    "10",
+    70,
+    1,
+    0
+   ],
+   [
+    "step",
+    "10",
+    71,
+    1,
+    0
+   ],
+   [
+    "step",
+    "10",
+    72,
     1,
     0
    ],
    [
     "loaded",
-    "22",
-    12
-   ],
-   [
-    "loaded",
-    "23",
-    34
+    "12",
+    16
    ],
    [
     "resume",
-    "23",
-    34,
+    "12",
+    16,
     1
    ]
   ],
-  "steps": 104,
-  "admitted": 34,
-  "hits": 7,
-  "hit_tokens": 192,
-  "alloc_fail": 38,
-  "finished": 21,
-  "reads": 21357,
-  "preempted": 9,
+  "steps": 57,
+  "admitted": 20,
+  "hits": 5,
+  "hit_tokens": 128,
+  "alloc_fail": 20,
+  "finished": 11,
+  "reads": 13511,
+  "preempted": 6,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 2,
-  "ext_async": 4,
-  "ext_tokens": 112,
-  "ext_failed": 0,
+  "ext_sync": 1,
+  "ext_async": 6,
+  "ext_tokens": 154,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 6
+  "remote_prefill": 2
  },
  {
   "seed": 32,
@@ -2159,7 +2150,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 6
+  "remote_prefill": 2
  },
  {
   "seed": 33,
@@ -2192,7 +2183,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 19
+  "remote_prefill": 9
  },
  {
   "seed": 34,
@@ -2209,23 +2200,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 21,
-  "hits": 4,
-  "hit_tokens": 480,
-  "alloc_fail": 362,
+  "admitted": 39,
+  "hits": 16,
+  "hit_tokens": 2208,
+  "alloc_fail": 166,
   "finished": 9,
-  "reads": 332520,
-  "preempted": 9,
+  "reads": 255682,
+  "preempted": 28,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 3,
-  "ext_async": 5,
-  "ext_tokens": 1217,
-  "ext_failed": 0,
+  "ext_sync": 9,
+  "ext_async": 9,
+  "ext_tokens": 2886,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 47
+  "remote_prefill": 2
  },
  {
   "seed": 35,
@@ -2258,7 +2249,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 8
+  "remote_prefill": 2
  },
  {
   "seed": 36,
@@ -2346,7 +2337,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 2
+  "remote_prefill": 1
  },
  {
   "seed": 37,
@@ -2379,7 +2370,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 23
+  "remote_prefill": 7
  },
  {
   "seed": 38,
@@ -2396,23 +2387,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 7,
-  "hits": 0,
-  "hit_tokens": 0,
-  "alloc_fail": 281,
+  "admitted": 12,
+  "hits": 3,
+  "hit_tokens": 448,
+  "alloc_fail": 185,
   "finished": 3,
-  "reads": 286014,
-  "preempted": 2,
+  "reads": 205259,
+  "preempted": 7,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 0,
-  "ext_async": 2,
-  "ext_tokens": 256,
-  "ext_failed": 0,
+  "ext_sync": 3,
+  "ext_async": 3,
+  "ext_tokens": 929,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 64
+  "remote_prefill": 1
  },
  {
   "seed": 39,
@@ -2428,78 +2419,76 @@
   "retention": 0,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=15 computed=22 n=1: null block g=1 req=11 pos=22",
+  "error": "read of reads=13 computed=20 n=1: null block g=1 req=7 pos=20",
   "tail": [
    [
-    "free",
-    "10"
+    "step",
+    "5",
+    9,
+    1,
+    0
+   ],
+   [
+    "step",
+    "6",
+    21,
+    1,
+    0
    ],
    [
     "admit",
-    "11",
-    23,
-    0,
-    23,
+    "7",
+    21,
+    12,
+    9,
     true,
     0
    ],
    [
+    "step",
+    "5",
+    10,
+    1,
+    0
+   ],
+   [
+    "preempt_for_space",
+    "6"
+   ],
+   [
     "free",
-    "9"
-   ],
-   [
-    "admit",
-    "12",
-    21,
-    0,
-    0,
-    false,
-    4
-   ],
-   [
-    "step",
-    "12",
-    4,
-    9,
-    0
-   ],
-   [
-    "step",
-    "12",
-    13,
-    4,
-    0
+    "5"
    ],
    [
     "loaded",
-    "11",
-    22
+    "7",
+    20
    ],
    [
     "resume",
-    "11",
-    22,
+    "7",
+    20,
     1
    ]
   ],
-  "steps": 57,
-  "admitted": 16,
-  "hits": 1,
-  "hit_tokens": 8,
-  "alloc_fail": 14,
-  "finished": 11,
-  "reads": 5264,
-  "preempted": 3,
+  "steps": 45,
+  "admitted": 12,
+  "hits": 3,
+  "hit_tokens": 36,
+  "alloc_fail": 15,
+  "finished": 6,
+  "reads": 4362,
+  "preempted": 5,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 3,
-  "ext_async": 3,
-  "ext_tokens": 103,
+  "ext_sync": 2,
+  "ext_async": 4,
+  "ext_tokens": 42,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 5
+  "remote_prefill": 2
  },
  {
   "seed": 40,
@@ -2514,25 +2503,83 @@
   "num_blocks": 40,
   "retention": 0,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 58,
-  "hits": 8,
-  "hit_tokens": 100,
-  "alloc_fail": 142,
-  "finished": 47,
-  "reads": 29402,
-  "preempted": 8,
+  "ok": false,
+  "error": "read of reads=11 computed=18 n=1: null block g=1 req=57 pos=18",
+  "tail": [
+   [
+    "step",
+    "55",
+    13,
+    3,
+    0
+   ],
+   [
+    "admit",
+    "57",
+    19,
+    16,
+    3,
+    true,
+    0
+   ],
+   [
+    "step",
+    "56",
+    36,
+    1,
+    0
+   ],
+   [
+    "step",
+    "55",
+    16,
+    3,
+    0
+   ],
+   [
+    "step",
+    "56",
+    37,
+    1,
+    0
+   ],
+   [
+    "step",
+    "55",
+    19,
+    1,
+    0
+   ],
+   [
+    "loaded",
+    "57",
+    18
+   ],
+   [
+    "resume",
+    "57",
+    18,
+    1
+   ]
+  ],
+  "steps": 195,
+  "admitted": 87,
+  "hits": 21,
+  "hit_tokens": 372,
+  "alloc_fail": 61,
+  "finished": 55,
+  "reads": 35829,
+  "preempted": 26,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 12,
-  "ext_async": 18,
-  "ext_tokens": 494,
-  "ext_failed": 1,
+  "ext_sync": 17,
+  "ext_async": 15,
+  "ext_tokens": 502,
+  "ext_failed": 3,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 42
+  "remote_prefill": 7
  },
  {
   "seed": 41,
@@ -2565,7 +2612,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 29
+  "remote_prefill": 13
  },
  {
   "seed": 42,
@@ -2598,7 +2645,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 8
+  "remote_prefill": 5
  },
  {
   "seed": 43,
@@ -2686,7 +2733,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 4
+  "remote_prefill": 3
  },
  {
   "seed": 44,
@@ -2702,79 +2749,84 @@
   "retention": 0,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=19 computed=26 n=1: null block g=1 req=51 pos=26",
+  "error": "read of reads=23 computed=30 n=1: null block g=1 req=39 pos=30",
   "tail": [
    [
-    "free",
-    "48"
-   ],
-   [
-    "step",
-    "49",
-    12,
-    1,
-    0
-   ],
-   [
-    "step",
-    "50",
-    7,
-    1,
-    0
-   ],
-   [
     "admit",
-    "51",
-    27,
+    "39",
+    31,
     0,
-    27,
+    31,
     true,
     0
    ],
    [
     "step",
-    "49",
-    13,
+    "38",
+    32,
     1,
     0
    ],
    [
     "step",
-    "50",
-    8,
+    "38",
+    33,
     1,
     0
    ],
    [
+    "admit",
+    "37",
+    26,
+    0,
+    0,
+    false,
+    12
+   ],
+   [
+    "step",
+    "38",
+    34,
+    1,
+    0
+   ],
+   [
+    "step",
+    "37",
+    12,
+    3,
+    0
+   ],
+   [
     "loaded",
-    "51",
-    26
+    "39",
+    30
    ],
    [
     "resume",
-    "51",
-    26,
+    "39",
+    30,
     1
    ]
   ],
-  "steps": 158,
-  "admitted": 65,
-  "hits": 9,
-  "hit_tokens": 156,
-  "alloc_fail": 63,
-  "finished": 49,
-  "reads": 26056,
-  "preempted": 11,
+  "steps": 144,
+  "admitted": 57,
+  "hits": 6,
+  "hit_tokens": 116,
+  "alloc_fail": 44,
+  "finished": 37,
+  "reads": 27375,
+  "preempted": 17,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 9,
+  "ext_sync": 6,
   "ext_async": 8,
-  "ext_tokens": 254,
-  "ext_failed": 1,
+  "ext_tokens": 293,
+  "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 18
+  "remote_prefill": 4
  },
  {
   "seed": 45,
@@ -2919,7 +2971,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 4
+  "remote_prefill": 3
  },
  {
   "seed": 47,
@@ -3010,7 +3062,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 4
+  "remote_prefill": 3
  },
  {
   "seed": 48,
@@ -3043,7 +3095,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 5
+  "remote_prefill": 1
  },
  {
   "seed": 49,
@@ -3147,82 +3199,81 @@
   "retention": 32,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=19 computed=31 n=1: null block g=1 req=21 pos=31",
+  "error": "read of reads=55 computed=67 n=1: null block g=1 req=7 pos=67",
   "tail": [
    [
+    "free",
+    "2"
+   ],
+   [
+    "admit",
+    "6",
+    13,
+    0,
+    0,
+    false,
+    13
+   ],
+   [
     "step",
-    "18",
-    47,
+    "6",
+    13,
+    1,
+    0
+   ],
+   [
+    "step",
+    "6",
+    14,
     1,
     0
    ],
    [
     "admit",
-    "22",
-    23,
+    "7",
+    68,
     0,
-    22,
-    false,
-    1
-   ],
-   [
-    "step",
-    "18",
-    48,
-    1,
+    68,
+    true,
     0
    ],
    [
     "step",
-    "22",
-    23,
-    1,
-    0
-   ],
-   [
-    "step",
-    "18",
-    49,
-    1,
-    0
-   ],
-   [
-    "step",
-    "22",
-    24,
+    "6",
+    15,
     1,
     0
    ],
    [
     "loaded",
-    "21",
-    31
+    "7",
+    67
    ],
    [
     "resume",
-    "21",
-    31,
+    "7",
+    67,
     1
    ]
   ],
-  "steps": 150,
-  "admitted": 28,
-  "hits": 4,
-  "hit_tokens": 120,
-  "alloc_fail": 225,
-  "finished": 20,
-  "reads": 51576,
+  "steps": 54,
+  "admitted": 13,
+  "hits": 1,
+  "hit_tokens": 24,
+  "alloc_fail": 31,
+  "finished": 6,
+  "reads": 18324,
   "preempted": 5,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 6,
-  "ext_async": 4,
-  "ext_tokens": 196,
+  "ext_sync": 1,
+  "ext_async": 3,
+  "ext_tokens": 149,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 32
+  "remote_prefill": 1
  },
  {
   "seed": 51,
@@ -3309,7 +3360,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 27
+  "remote_prefill": 7
  },
  {
   "seed": 52,
@@ -3342,7 +3393,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 15
+  "remote_prefill": 7
  },
  {
   "seed": 53,
@@ -3375,7 +3426,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 25
+  "remote_prefill": 9
  },
  {
   "seed": 54,
@@ -3546,7 +3597,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 3
+  "remote_prefill": 1
  },
  {
   "seed": 56,
@@ -3579,7 +3630,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 9
+  "remote_prefill": 3
  },
  {
   "seed": 57,
@@ -3664,7 +3715,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 5
+  "remote_prefill": 2
  },
  {
   "seed": 58,
@@ -3681,23 +3732,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 29,
-  "hits": 8,
-  "hit_tokens": 528,
-  "alloc_fail": 223,
-  "finished": 17,
-  "reads": 224401,
-  "preempted": 10,
+  "admitted": 58,
+  "hits": 27,
+  "hit_tokens": 992,
+  "alloc_fail": 115,
+  "finished": 25,
+  "reads": 262434,
+  "preempted": 30,
   "accepted": 0,
   "rejected": 0,
   "ext_sync": 5,
-  "ext_async": 1,
-  "ext_tokens": 493,
-  "ext_failed": 0,
+  "ext_async": 5,
+  "ext_tokens": 514,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 13
+  "remote_prefill": 3
  },
  {
   "seed": 59,
@@ -3784,7 +3835,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 5
+  "remote_prefill": 3
  },
  {
   "seed": 60,
@@ -3800,79 +3851,76 @@
   "retention": 8,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=59 computed=66 n=1: null block g=1 req=45 pos=66",
+  "error": "read of reads=55 computed=62 n=1: null block g=1 req=22 pos=62",
   "tail": [
    [
+    "free",
+    "19"
+   ],
+   [
     "step",
-    "44",
-    18,
+    "20",
+    35,
+    1,
+    0
+   ],
+   [
+    "step",
+    "21",
+    14,
     1,
     0
    ],
    [
     "admit",
-    "45",
-    67,
-    32,
-    35,
+    "22",
+    63,
+    0,
+    63,
     true,
     0
    ],
    [
     "step",
-    "42",
-    37,
+    "18",
+    28,
     1,
     0
    ],
    [
-    "step",
-    "44",
-    19,
-    1,
-    0
-   ],
-   [
-    "free",
-    "42"
-   ],
-   [
-    "step",
-    "44",
-    20,
-    1,
-    0
+    "preempt_for_space",
+    "21"
    ],
    [
     "loaded",
-    "45",
-    66
+    "22",
+    62
    ],
    [
     "resume",
-    "45",
-    66,
+    "22",
+    62,
     1
    ]
   ],
-  "steps": 197,
-  "admitted": 61,
-  "hits": 9,
-  "hit_tokens": 264,
-  "alloc_fail": 101,
-  "finished": 44,
-  "reads": 57394,
-  "preempted": 15,
+  "steps": 108,
+  "admitted": 35,
+  "hits": 7,
+  "hit_tokens": 128,
+  "alloc_fail": 25,
+  "finished": 19,
+  "reads": 27676,
+  "preempted": 12,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 12,
-  "ext_async": 13,
-  "ext_tokens": 747,
-  "ext_failed": 0,
+  "ext_sync": 6,
+  "ext_async": 8,
+  "ext_tokens": 447,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 21
+  "remote_prefill": 2
  },
  {
   "seed": 61,
@@ -3963,7 +4011,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 3
+  "remote_prefill": 2
  },
  {
   "seed": 62,
@@ -3996,7 +4044,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 18
+  "remote_prefill": 11
  },
  {
   "seed": 63,
@@ -4085,7 +4133,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 7
+  "remote_prefill": 2
  },
  {
   "seed": 64,
@@ -4156,25 +4204,85 @@
   "num_blocks": 40,
   "retention": 8,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 41,
-  "hits": 6,
-  "hit_tokens": 120,
-  "alloc_fail": 147,
-  "finished": 23,
-  "reads": 64084,
-  "preempted": 14,
+  "ok": false,
+  "error": "read of reads=47 computed=59 n=1: null block g=1 req=9 pos=59",
+  "tail": [
+   [
+    "admit",
+    "9",
+    60,
+    0,
+    60,
+    true,
+    0
+   ],
+   [
+    "step",
+    "8",
+    27,
+    1,
+    0
+   ],
+   [
+    "step",
+    "8",
+    28,
+    1,
+    0
+   ],
+   [
+    "admit",
+    "10",
+    61,
+    0,
+    0,
+    false,
+    8
+   ],
+   [
+    "step",
+    "8",
+    29,
+    1,
+    0
+   ],
+   [
+    "step",
+    "10",
+    8,
+    1,
+    0
+   ],
+   [
+    "loaded",
+    "9",
+    59
+   ],
+   [
+    "resume",
+    "9",
+    59,
+    1
+   ]
+  ],
+  "steps": 60,
+  "admitted": 18,
+  "hits": 5,
+  "hit_tokens": 88,
+  "alloc_fail": 33,
+  "finished": 8,
+  "reads": 21251,
+  "preempted": 6,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 6,
-  "ext_async": 14,
-  "ext_tokens": 859,
+  "ext_sync": 2,
+  "ext_async": 6,
+  "ext_tokens": 337,
   "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 35
+  "remote_prefill": 3
  },
  {
   "seed": 66,
@@ -4262,7 +4370,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 10
+  "remote_prefill": 5
  },
  {
   "seed": 67,
@@ -4352,7 +4460,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 35
+  "remote_prefill": 20
  },
  {
   "seed": 68,
@@ -4369,23 +4477,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 43,
-  "hits": 13,
-  "hit_tokens": 2432,
-  "alloc_fail": 116,
+  "admitted": 49,
+  "hits": 17,
+  "hit_tokens": 3136,
+  "alloc_fail": 65,
   "finished": 24,
-  "reads": 1233657,
-  "preempted": 13,
+  "reads": 863538,
+  "preempted": 19,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 11,
-  "ext_async": 14,
-  "ext_tokens": 5663,
+  "ext_sync": 12,
+  "ext_async": 21,
+  "ext_tokens": 8038,
   "ext_failed": 3,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 14
+  "remote_prefill": 9
  },
  {
   "seed": 69,
@@ -4402,23 +4510,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 35,
-  "hits": 5,
-  "hit_tokens": 128,
-  "alloc_fail": 184,
-  "finished": 22,
-  "reads": 71565,
-  "preempted": 10,
+  "admitted": 67,
+  "hits": 28,
+  "hit_tokens": 1248,
+  "alloc_fail": 125,
+  "finished": 25,
+  "reads": 98939,
+  "preempted": 40,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 8,
-  "ext_async": 11,
-  "ext_tokens": 615,
-  "ext_failed": 1,
+  "ext_sync": 9,
+  "ext_async": 16,
+  "ext_tokens": 743,
+  "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 26
+  "remote_prefill": 7
  },
  {
   "seed": 70,
@@ -4433,25 +4541,76 @@
   "num_blocks": 40,
   "retention": 0,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 52,
-  "hits": 8,
-  "hit_tokens": 48,
-  "alloc_fail": 231,
-  "finished": 40,
-  "reads": 22893,
-  "preempted": 10,
+  "ok": false,
+  "error": "read of reads=5 computed=12 n=1: null block g=1 req=36 pos=12",
+  "tail": [
+   [
+    "step",
+    "35",
+    15,
+    1,
+    0
+   ],
+   [
+    "admit",
+    "36",
+    13,
+    0,
+    0,
+    false,
+    12
+   ],
+   [
+    "preempt_for_space",
+    "36"
+   ],
+   [
+    "free",
+    "35"
+   ],
+   [
+    "admit",
+    "36",
+    13,
+    12,
+    1,
+    true,
+    0
+   ],
+   [
+    "free",
+    "37"
+   ],
+   [
+    "loaded",
+    "36",
+    12
+   ],
+   [
+    "resume",
+    "36",
+    12,
+    1
+   ]
+  ],
+  "steps": 167,
+  "admitted": 65,
+  "hits": 9,
+  "hit_tokens": 60,
+  "alloc_fail": 64,
+  "finished": 37,
+  "reads": 18815,
+  "preempted": 26,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 3,
-  "ext_async": 2,
-  "ext_tokens": 56,
-  "ext_failed": 0,
+  "ext_sync": 1,
+  "ext_async": 13,
+  "ext_tokens": 118,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 12
+  "remote_prefill": 2
  },
  {
   "seed": 71,
@@ -4467,79 +4626,81 @@
   "retention": 0,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=15 computed=26 n=1: null block g=1 req=22 pos=26",
+  "error": "read of reads=23 computed=34 n=1: null block g=1 req=16 pos=34",
   "tail": [
    [
-    "step",
-    "17",
-    40,
-    1,
-    0
-   ],
-   [
-    "preempt",
-    "22"
+    "free",
+    "14"
    ],
    [
     "admit",
-    "22",
-    27,
+    "17",
+    18,
+    0,
     16,
-    11,
-    true,
-    0
+    false,
+    2
    ],
    [
     "step",
     "17",
-    41,
+    18,
+    1,
+    0
+   ],
+   [
+    "admit",
+    "18",
+    26,
+    16,
+    0,
+    false,
+    8
+   ],
+   [
+    "step",
+    "17",
+    19,
     1,
     0
    ],
    [
     "step",
-    "17",
-    42,
-    1,
-    0
-   ],
-   [
-    "step",
-    "20",
-    8,
+    "18",
+    24,
     1,
     0
    ],
    [
     "loaded",
-    "22",
-    26
+    "16",
+    34
    ],
    [
     "resume",
-    "22",
-    26,
+    "16",
+    34,
     1
    ]
   ],
-  "steps": 115,
-  "admitted": 34,
-  "hits": 9,
-  "hit_tokens": 136,
-  "alloc_fail": 155,
-  "finished": 20,
-  "reads": 20718,
-  "preempted": 11,
+  "steps": 89,
+  "admitted": 39,
+  "hits": 14,
+  "hit_tokens": 244,
+  "alloc_fail": 50,
+  "finished": 16,
+  "reads": 18189,
+  "preempted": 19,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 3,
-  "ext_async": 1,
-  "ext_tokens": 76,
-  "ext_failed": 0,
+  "ext_sync": 6,
+  "ext_async": 4,
+  "ext_tokens": 140,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 6
+  "remote_prefill": 2
  },
  {
   "seed": 72,
@@ -4610,25 +4771,82 @@
   "num_blocks": 40,
   "retention": 4,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 71,
-  "hits": 23,
-  "hit_tokens": 300,
-  "alloc_fail": 104,
-  "finished": 55,
-  "reads": 32638,
-  "preempted": 12,
+  "ok": false,
+  "error": "read of reads=7 computed=23 n=1: null block g=1 req=28 pos=23",
+  "tail": [
+   [
+    "admit",
+    "28",
+    24,
+    0,
+    24,
+    true,
+    0
+   ],
+   [
+    "free",
+    "25"
+   ],
+   [
+    "step",
+    "27",
+    7,
+    3,
+    0
+   ],
+   [
+    "admit",
+    "29",
+    17,
+    0,
+    16,
+    false,
+    1
+   ],
+   [
+    "step",
+    "27",
+    10,
+    1,
+    0
+   ],
+   [
+    "step",
+    "29",
+    17,
+    1,
+    0
+   ],
+   [
+    "loaded",
+    "28",
+    23
+   ],
+   [
+    "resume",
+    "28",
+    23,
+    1
+   ]
+  ],
+  "steps": 131,
+  "admitted": 45,
+  "hits": 14,
+  "hit_tokens": 216,
+  "alloc_fail": 53,
+  "finished": 27,
+  "reads": 20418,
+  "preempted": 13,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 13,
-  "ext_async": 13,
-  "ext_tokens": 316,
+  "ext_sync": 14,
+  "ext_async": 9,
+  "ext_tokens": 285,
   "ext_failed": 2,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 38
+  "remote_prefill": 6
  },
  {
   "seed": 74,
@@ -4661,7 +4879,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 7
+  "remote_prefill": 1
  },
  {
   "seed": 75,
@@ -4769,81 +4987,25 @@
   "num_blocks": 80,
   "retention": null,
   "steps_arg": 200,
-  "ok": false,
-  "error": "read of reads=79 computed=94 n=1: null block g=1 req=7 pos=94",
-  "tail": [
-   [
-    "step",
-    "0",
-    79,
-    1,
-    0
-   ],
-   [
-    "step",
-    "4",
-    68,
-    1,
-    0
-   ],
-   [
-    "step",
-    "8",
-    16,
-    1,
-    0
-   ],
-   [
-    "step",
-    "0",
-    80,
-    1,
-    0
-   ],
-   [
-    "step",
-    "4",
-    69,
-    1,
-    0
-   ],
-   [
-    "step",
-    "8",
-    17,
-    1,
-    0
-   ],
-   [
-    "loaded",
-    "7",
-    94
-   ],
-   [
-    "resume",
-    "7",
-    94,
-    1
-   ]
-  ],
-  "steps": 37,
-  "admitted": 9,
-  "hits": 1,
-  "hit_tokens": 64,
-  "alloc_fail": 2,
-  "finished": 5,
-  "reads": 43691,
-  "preempted": 0,
+  "ok": true,
+  "steps": 200,
+  "admitted": 57,
+  "hits": 17,
+  "hit_tokens": 1200,
+  "alloc_fail": 10,
+  "finished": 34,
+  "reads": 237231,
+  "preempted": 19,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 1,
-  "ext_async": 1,
-  "ext_tokens": 168,
-  "ext_failed": 0,
+  "ext_sync": 15,
+  "ext_async": 7,
+  "ext_tokens": 1312,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 1
+  "remote_prefill": 2
  },
  {
   "seed": 77,
@@ -4858,25 +5020,80 @@
   "num_blocks": 40,
   "retention": null,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 50,
-  "hits": 7,
-  "hit_tokens": 248,
-  "alloc_fail": 189,
-  "finished": 38,
-  "reads": 49859,
-  "preempted": 7,
+  "ok": false,
+  "error": "read of reads=11 computed=18 n=1: null block g=1 req=20 pos=18",
+  "tail": [
+   [
+    "admit",
+    "19",
+    13,
+    0,
+    12,
+    false,
+    1
+   ],
+   [
+    "step",
+    "17",
+    67,
+    1,
+    0
+   ],
+   [
+    "step",
+    "18",
+    32,
+    1,
+    0
+   ],
+   [
+    "step",
+    "19",
+    13,
+    1,
+    0
+   ],
+   [
+    "preempt_for_space",
+    "19"
+   ],
+   [
+    "step",
+    "18",
+    33,
+    1,
+    0
+   ],
+   [
+    "loaded",
+    "20",
+    18
+   ],
+   [
+    "resume",
+    "20",
+    18,
+    1
+   ]
+  ],
+  "steps": 84,
+  "admitted": 26,
+  "hits": 4,
+  "hit_tokens": 136,
+  "alloc_fail": 27,
+  "finished": 17,
+  "reads": 18961,
+  "preempted": 6,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 7,
-  "ext_async": 20,
-  "ext_tokens": 768,
-  "ext_failed": 2,
+  "ext_sync": 6,
+  "ext_async": 9,
+  "ext_tokens": 439,
+  "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 23
+  "remote_prefill": 7
  },
  {
   "seed": 78,
@@ -4961,7 +5178,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 4
+  "remote_prefill": 3
  },
  {
   "seed": 79,
@@ -4977,81 +5194,80 @@
   "retention": 0,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=47 computed=53 n=1: null block g=1 req=32 pos=53",
+  "error": "read of reads=11 computed=17 n=1: null block g=1 req=13 pos=17",
   "tail": [
    [
     "step",
-    "28",
-    30,
+    "11",
+    45,
     1,
     0
    ],
    [
     "step",
-    "31",
-    17,
+    "12",
+    57,
     1,
     0
    ],
    [
-    "admit",
-    "32",
-    54,
-    0,
-    54,
-    true,
+    "step",
+    "11",
+    46,
+    1,
     0
    ],
    [
-    "free",
-    "28"
-   ],
-   [
-    "admit",
-    "33",
-    12,
-    0,
-    0,
-    false,
-    12
+    "step",
+    "12",
+    58,
+    1,
+    0
    ],
    [
     "step",
-    "33",
-    12,
+    "11",
+    47,
+    1,
+    0
+   ],
+   [
+    "step",
+    "12",
+    59,
     1,
     0
    ],
    [
     "loaded",
-    "32",
-    53
+    "13",
+    17
    ],
    [
     "resume",
-    "32",
-    53,
+    "13",
+    17,
     1
    ]
   ],
-  "steps": 179,
-  "admitted": 43,
-  "hits": 3,
-  "hit_tokens": 48,
-  "alloc_fail": 105,
-  "finished": 31,
-  "reads": 31462,
-  "preempted": 8,
+  "steps": 67,
+  "admitted": 21,
+  "hits": 4,
+  "hit_tokens": 80,
+  "alloc_fail": 37,
+  "finished": 11,
+  "reads": 11832,
+  "preempted": 7,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 6,
-  "ext_async": 10,
-  "ext_tokens": 377,
-  "ext_failed": 1,
+  "ext_sync": 1,
+  "ext_async": 4,
+  "ext_tokens": 52,
+  "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 10
+  "remote_prefill": 2
  },
  {
   "seed": 80,
@@ -5068,23 +5284,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 53,
-  "hits": 12,
-  "hit_tokens": 560,
-  "alloc_fail": 8,
-  "finished": 37,
-  "reads": 190672,
-  "preempted": 13,
+  "admitted": 59,
+  "hits": 18,
+  "hit_tokens": 928,
+  "alloc_fail": 15,
+  "finished": 35,
+  "reads": 191016,
+  "preempted": 20,
   "accepted": 0,
   "rejected": 0,
   "ext_sync": 17,
-  "ext_async": 14,
-  "ext_tokens": 1670,
+  "ext_async": 15,
+  "ext_tokens": 1836,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 18
+  "remote_prefill": 7
  },
  {
   "seed": 81,
@@ -5117,7 +5333,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 5
+  "remote_prefill": 3
  },
  {
   "seed": 82,
@@ -5206,7 +5422,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 2
+  "remote_prefill": 1
  },
  {
   "seed": 83,
@@ -5295,7 +5511,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 3
+  "remote_prefill": 2
  },
  {
   "seed": 84,
@@ -5312,23 +5528,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 18,
-  "hits": 1,
-  "hit_tokens": 64,
-  "alloc_fail": 212,
-  "finished": 5,
-  "reads": 134213,
-  "preempted": 10,
+  "admitted": 49,
+  "hits": 11,
+  "hit_tokens": 1248,
+  "alloc_fail": 140,
+  "finished": 13,
+  "reads": 173715,
+  "preempted": 31,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 7,
-  "ext_async": 6,
-  "ext_tokens": 2197,
-  "ext_failed": 1,
+  "ext_sync": 10,
+  "ext_async": 22,
+  "ext_tokens": 3236,
+  "ext_failed": 2,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 47
+  "remote_prefill": 7
  },
  {
   "seed": 85,
@@ -5344,84 +5560,80 @@
   "retention": 2,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=5 computed=10 n=1: null block g=1 req=44 pos=10",
+  "error": "read of reads=5 computed=10 n=1: null block g=1 req=13 pos=10",
   "tail": [
    [
     "admit",
-    "41",
-    3,
-    2,
+    "11",
+    11,
+    10,
     0,
     false,
     1
    ],
    [
     "step",
-    "42",
-    12,
+    "12",
+    7,
     1,
     0
    ],
    [
-    "step",
-    "43",
-    3,
-    1,
-    0
-   ],
-   [
-    "step",
-    "41",
-    3,
-    1,
-    0
+    "free",
+    "11"
    ],
    [
     "admit",
-    "44",
+    "13",
     11,
-    0,
-    11,
+    10,
+    1,
     true,
     0
    ],
    [
-    "step",
-    "42",
-    13,
-    1,
+    "free",
+    "12"
+   ],
+   [
+    "admit",
+    "14",
+    4,
+    0,
+    4,
+    true,
     0
    ],
    [
     "loaded",
-    "44",
+    "13",
     10
    ],
    [
     "resume",
-    "44",
+    "13",
     10,
     1
    ]
   ],
-  "steps": 109,
-  "admitted": 49,
-  "hits": 10,
-  "hit_tokens": 50,
-  "alloc_fail": 19,
-  "finished": 41,
-  "reads": 6114,
-  "preempted": 4,
+  "steps": 40,
+  "admitted": 20,
+  "hits": 9,
+  "hit_tokens": 56,
+  "alloc_fail": 5,
+  "finished": 13,
+  "reads": 2086,
+  "preempted": 5,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 10,
-  "ext_async": 11,
-  "ext_tokens": 117,
+  "ext_sync": 3,
+  "ext_async": 3,
+  "ext_tokens": 18,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 12
+  "remote_prefill": 1
  },
  {
   "seed": 86,
@@ -5594,7 +5806,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 11
+  "remote_prefill": 3
  },
  {
   "seed": 88,
@@ -5610,79 +5822,77 @@
   "retention": 8,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=15 computed=26 n=1: null block g=1 req=12 pos=26",
+  "error": "read of reads=7 computed=18 n=1: null block g=1 req=18 pos=18",
   "tail": [
    [
-    "step",
-    "10",
-    35,
-    1,
-    0
-   ],
-   [
     "free",
-    "10"
-   ],
-   [
-    "step",
-    "11",
-    8,
-    1,
-    0
+    "16"
    ],
    [
     "admit",
-    "12",
-    27,
+    "18",
+    19,
     0,
-    27,
+    19,
     true,
     0
    ],
    [
-    "step",
-    "11",
-    9,
-    1,
+    "load_failed",
+    "18"
+   ],
+   [
+    "admit",
+    "18",
+    19,
+    0,
+    19,
+    true,
     0
    ],
    [
-    "step",
-    "11",
-    10,
+    "admit",
+    "19",
     1,
-    0
+    0,
+    0,
+    false,
+    1
+   ],
+   [
+    "preempt",
+    "19"
    ],
    [
     "loaded",
-    "12",
-    26
+    "18",
+    18
    ],
    [
     "resume",
-    "12",
-    26,
+    "18",
+    18,
     1
    ]
   ],
-  "steps": 83,
-  "admitted": 17,
-  "hits": 1,
-  "hit_tokens": 24,
-  "alloc_fail": 61,
-  "finished": 11,
-  "reads": 5049,
-  "preempted": 3,
+  "steps": 183,
+  "admitted": 72,
+  "hits": 44,
+  "hit_tokens": 524,
+  "alloc_fail": 123,
+  "finished": 18,
+  "reads": 12663,
+  "preempted": 50,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 5,
-  "ext_async": 9,
-  "ext_tokens": 239,
-  "ext_failed": 1,
+  "ext_sync": 8,
+  "ext_async": 14,
+  "ext_tokens": 342,
+  "ext_failed": 3,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 21
+  "remote_prefill": 3
  },
  {
   "seed": 89,
@@ -5902,7 +6112,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 6
+  "remote_prefill": 1
  },
  {
   "seed": 92,
@@ -5935,7 +6145,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 9
+  "remote_prefill": 5
  },
  {
   "seed": 93,
@@ -5968,7 +6178,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 6
+  "remote_prefill": 2
  },
  {
   "seed": 94,
@@ -6001,7 +6211,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 6
+  "remote_prefill": 3
  },
  {
   "seed": 95,
@@ -6018,23 +6228,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 32,
-  "hits": 5,
-  "hit_tokens": 160,
-  "alloc_fail": 245,
-  "finished": 19,
-  "reads": 162700,
-  "preempted": 9,
+  "admitted": 41,
+  "hits": 8,
+  "hit_tokens": 400,
+  "alloc_fail": 126,
+  "finished": 21,
+  "reads": 188490,
+  "preempted": 16,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 10,
-  "ext_async": 12,
-  "ext_tokens": 1417,
-  "ext_failed": 1,
+  "ext_sync": 9,
+  "ext_async": 23,
+  "ext_tokens": 2129,
+  "ext_failed": 3,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 38
+  "remote_prefill": 7
  },
  {
   "seed": 96,
@@ -6051,23 +6261,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 15,
-  "hits": 2,
-  "hit_tokens": 72,
-  "alloc_fail": 385,
-  "finished": 8,
-  "reads": 20815,
-  "preempted": 5,
+  "admitted": 38,
+  "hits": 8,
+  "hit_tokens": 104,
+  "alloc_fail": 157,
+  "finished": 15,
+  "reads": 40561,
+  "preempted": 22,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 0,
-  "ext_async": 1,
-  "ext_tokens": 70,
+  "ext_sync": 1,
+  "ext_async": 6,
+  "ext_tokens": 255,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 28
+  "remote_prefill": 3
  },
  {
   "seed": 97,
@@ -6082,80 +6292,25 @@
   "num_blocks": 24,
   "retention": 16,
   "steps_arg": 200,
-  "ok": false,
-  "error": "read of reads=17 computed=22 n=1: null block g=1 req=10 pos=22",
-  "tail": [
-   [
-    "step",
-    "9",
-    2,
-    1,
-    0
-   ],
-   [
-    "step",
-    "8",
-    45,
-    1,
-    0
-   ],
-   [
-    "preempt",
-    "9"
-   ],
-   [
-    "step",
-    "8",
-    46,
-    1,
-    0
-   ],
-   [
-    "admit",
-    "10",
-    23,
-    0,
-    23,
-    true,
-    0
-   ],
-   [
-    "step",
-    "8",
-    47,
-    1,
-    0
-   ],
-   [
-    "loaded",
-    "10",
-    22
-   ],
-   [
-    "resume",
-    "10",
-    22,
-    1
-   ]
-  ],
-  "steps": 136,
-  "admitted": 13,
-  "hits": 0,
-  "hit_tokens": 0,
-  "alloc_fail": 145,
-  "finished": 8,
-  "reads": 10808,
-  "preempted": 2,
+  "ok": true,
+  "steps": 200,
+  "admitted": 23,
+  "hits": 4,
+  "hit_tokens": 56,
+  "alloc_fail": 180,
+  "finished": 4,
+  "reads": 7228,
+  "preempted": 17,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 1,
-  "ext_async": 5,
-  "ext_tokens": 102,
+  "ext_sync": 4,
+  "ext_async": 6,
+  "ext_tokens": 215,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 14
+  "remote_prefill": 2
  },
  {
   "seed": 98,
@@ -6170,25 +6325,79 @@
   "num_blocks": 24,
   "retention": 4,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 21,
-  "hits": 5,
-  "hit_tokens": 48,
-  "alloc_fail": 417,
-  "finished": 14,
-  "reads": 9016,
-  "preempted": 5,
+  "ok": false,
+  "error": "read of reads=15 computed=26 n=1: null block g=1 req=14 pos=26",
+  "tail": [
+   [
+    "free",
+    "11"
+   ],
+   [
+    "admit",
+    "13",
+    14,
+    0,
+    12,
+    false,
+    2
+   ],
+   [
+    "step",
+    "13",
+    14,
+    1,
+    0
+   ],
+   [
+    "step",
+    "13",
+    15,
+    1,
+    0
+   ],
+   [
+    "admit",
+    "14",
+    27,
+    0,
+    27,
+    true,
+    0
+   ],
+   [
+    "preempt_for_space",
+    "13"
+   ],
+   [
+    "loaded",
+    "14",
+    26
+   ],
+   [
+    "resume",
+    "14",
+    26,
+    1
+   ]
+  ],
+  "steps": 137,
+  "admitted": 59,
+  "hits": 27,
+  "hit_tokens": 292,
+  "alloc_fail": 106,
+  "finished": 13,
+  "reads": 13096,
+  "preempted": 45,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 4,
-  "ext_async": 3,
-  "ext_tokens": 100,
+  "ext_sync": 7,
+  "ext_async": 5,
+  "ext_tokens": 158,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 58
+  "remote_prefill": 3
  },
  {
   "seed": 99,
@@ -6205,23 +6414,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 34,
-  "hits": 2,
-  "hit_tokens": 192,
-  "alloc_fail": 174,
-  "finished": 19,
-  "reads": 118475,
-  "preempted": 14,
+  "admitted": 53,
+  "hits": 3,
+  "hit_tokens": 144,
+  "alloc_fail": 138,
+  "finished": 16,
+  "reads": 117068,
+  "preempted": 35,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 3,
-  "ext_async": 7,
-  "ext_tokens": 760,
+  "ext_sync": 9,
+  "ext_async": 15,
+  "ext_tokens": 1547,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 18
+  "remote_prefill": 4
  },
  {
   "seed": 100,
@@ -6327,23 +6536,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 20,
-  "hits": 1,
-  "hit_tokens": 16,
-  "alloc_fail": 295,
-  "finished": 13,
-  "reads": 62562,
-  "preempted": 4,
+  "admitted": 49,
+  "hits": 25,
+  "hit_tokens": 1376,
+  "alloc_fail": 152,
+  "finished": 9,
+  "reads": 101828,
+  "preempted": 37,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 4,
-  "ext_async": 8,
-  "ext_tokens": 483,
-  "ext_failed": 0,
+  "ext_sync": 5,
+  "ext_async": 14,
+  "ext_tokens": 1107,
+  "ext_failed": 2,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 86
+  "remote_prefill": 4
  },
  {
   "seed": 102,
@@ -6359,76 +6568,73 @@
   "retention": 4,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=5 computed=9 n=1: null block g=1 req=24 pos=9",
+  "error": "read of reads=11 computed=15 n=1: null block g=1 req=15 pos=15",
   "tail": [
    [
+    "loaded",
+    "14",
+    8
+   ],
+   [
+    "resume",
+    "14",
+    8,
+    8
+   ],
+   [
+    "free",
+    "13"
+   ],
+   [
+    "step",
+    "14",
+    16,
+    1,
+    0
+   ],
+   [
     "admit",
-    "25",
-    11,
+    "15",
+    16,
     0,
-    11,
+    16,
     true,
     0
    ],
    [
-    "step",
-    "22",
-    15,
-    1,
-    0
-   ],
-   [
-    "loaded",
-    "24",
-    9
-   ],
-   [
-    "loaded",
-    "25",
-    10
-   ],
-   [
-    "resume",
-    "25",
-    10,
-    1
-   ],
-   [
     "free",
-    "22"
+    "14"
    ],
    [
-    "step",
-    "25",
-    11,
-    1,
-    0
+    "loaded",
+    "15",
+    15
    ],
    [
     "resume",
-    "24",
-    9,
+    "15",
+    15,
     1
    ]
   ],
-  "steps": 91,
-  "admitted": 33,
-  "hits": 7,
-  "hit_tokens": 88,
-  "alloc_fail": 39,
-  "finished": 24,
-  "reads": 9999,
-  "preempted": 6,
+  "steps": 62,
+  "admitted": 24,
+  "hits": 5,
+  "hit_tokens": 132,
+  "alloc_fail": 20,
+  "finished": 15,
+  "reads": 6634,
+  "preempted": 8,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 7,
+  "ext_sync": 2,
   "ext_async": 8,
-  "ext_tokens": 206,
-  "ext_failed": 1,
+  "ext_tokens": 129,
+  "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 13
+  "remote_prefill": 5
  },
  {
   "seed": 103,
@@ -6445,18 +6651,18 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 5,
-  "hits": 0,
-  "hit_tokens": 0,
-  "alloc_fail": 239,
-  "finished": 0,
-  "reads": 20762,
-  "preempted": 3,
+  "admitted": 22,
+  "hits": 3,
+  "hit_tokens": 768,
+  "alloc_fail": 163,
+  "finished": 9,
+  "reads": 407004,
+  "preempted": 12,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 2,
-  "ext_async": 2,
-  "ext_tokens": 734,
+  "ext_sync": 6,
+  "ext_async": 12,
+  "ext_tokens": 3508,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
@@ -6545,7 +6751,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 6
+  "remote_prefill": 2
  },
  {
   "seed": 105,
@@ -6578,7 +6784,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 17
+  "remote_prefill": 5
  },
  {
   "seed": 106,
@@ -6611,7 +6817,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 9
+  "remote_prefill": 3
  },
  {
   "seed": 107,
@@ -6627,79 +6833,79 @@
   "retention": 8,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=13 computed=20 n=1: null block g=1 req=9 pos=20",
+  "error": "read of reads=23 computed=30 n=1: null block g=1 req=5 pos=30",
   "tail": [
    [
     "step",
-    "7",
-    35,
+    "3",
+    38,
     1,
     0
    ],
    [
-    "preempt",
-    "8"
+    "preempt_for_space",
+    "5"
    ],
    [
     "admit",
-    "9",
-    21,
-    0,
-    21,
+    "5",
+    31,
+    8,
+    23,
     true,
     0
    ],
    [
     "step",
-    "6",
-    29,
+    "3",
+    39,
     1,
     0
    ],
    [
     "step",
-    "7",
-    36,
+    "3",
+    40,
     1,
     0
    ],
    [
     "step",
-    "7",
-    37,
+    "3",
+    41,
     1,
     0
    ],
    [
     "loaded",
-    "9",
-    20
+    "5",
+    30
    ],
    [
     "resume",
-    "9",
-    20,
+    "5",
+    30,
     1
    ]
   ],
-  "steps": 53,
-  "admitted": 15,
-  "hits": 0,
-  "hit_tokens": 0,
-  "alloc_fail": 30,
-  "finished": 6,
-  "reads": 9299,
-  "preempted": 5,
+  "steps": 35,
+  "admitted": 10,
+  "hits": 1,
+  "hit_tokens": 8,
+  "alloc_fail": 21,
+  "finished": 4,
+  "reads": 5664,
+  "preempted": 3,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 7,
-  "ext_async": 6,
-  "ext_tokens": 347,
+  "ext_sync": 5,
+  "ext_async": 3,
+  "ext_tokens": 211,
   "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 12
+  "remote_prefill": 1
  },
  {
   "seed": 108,
@@ -6787,7 +6993,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 4
+  "remote_prefill": 3
  },
  {
   "seed": 109,
@@ -6804,23 +7010,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 21,
-  "hits": 6,
-  "hit_tokens": 60,
-  "alloc_fail": 441,
-  "finished": 12,
-  "reads": 9048,
-  "preempted": 7,
+  "admitted": 73,
+  "hits": 30,
+  "hit_tokens": 252,
+  "alloc_fail": 101,
+  "finished": 37,
+  "reads": 20542,
+  "preempted": 34,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 0,
-  "ext_async": 2,
-  "ext_tokens": 41,
-  "ext_failed": 0,
+  "ext_sync": 2,
+  "ext_async": 10,
+  "ext_tokens": 99,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 38
+  "remote_prefill": 5
  },
  {
   "seed": 110,
@@ -6908,7 +7114,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 13
+  "remote_prefill": 5
  },
  {
   "seed": 111,
@@ -6999,7 +7205,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 2
+  "remote_prefill": 1
  },
  {
   "seed": 112,
@@ -7014,25 +7220,80 @@
   "num_blocks": 40,
   "retention": 0,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 41,
-  "hits": 9,
-  "hit_tokens": 120,
-  "alloc_fail": 235,
-  "finished": 31,
-  "reads": 54538,
-  "preempted": 7,
+  "ok": false,
+  "error": "read of reads=15 computed=30 n=1: null block g=1 req=19 pos=30",
+  "tail": [
+   [
+    "step",
+    "17",
+    52,
+    1,
+    0
+   ],
+   [
+    "free",
+    "18"
+   ],
+   [
+    "admit",
+    "19",
+    31,
+    0,
+    31,
+    true,
+    0
+   ],
+   [
+    "step",
+    "17",
+    53,
+    1,
+    0
+   ],
+   [
+    "step",
+    "17",
+    54,
+    1,
+    0
+   ],
+   [
+    "step",
+    "17",
+    55,
+    1,
+    0
+   ],
+   [
+    "loaded",
+    "19",
+    30
+   ],
+   [
+    "resume",
+    "19",
+    30,
+    1
+   ]
+  ],
+  "steps": 122,
+  "admitted": 40,
+  "hits": 7,
+  "hit_tokens": 112,
+  "alloc_fail": 77,
+  "finished": 18,
+  "reads": 41143,
+  "preempted": 19,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 4,
-  "ext_async": 4,
-  "ext_tokens": 204,
-  "ext_failed": 0,
+  "ext_sync": 5,
+  "ext_async": 2,
+  "ext_tokens": 159,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 18
+  "remote_prefill": 1
  },
  {
   "seed": 113,
@@ -7121,7 +7382,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 3
+  "remote_prefill": 2
  },
  {
   "seed": 114,
@@ -7211,7 +7472,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 3
+  "remote_prefill": 2
  },
  {
   "seed": 115,
@@ -7231,30 +7492,27 @@
   "tail": [
    [
     "step",
-    "7",
-    18,
-    1,
+    "6",
+    17,
+    4,
     0
    ],
    [
+    "preempt_for_space",
+    "8"
+   ],
+   [
     "step",
-    "9",
+    "7",
     15,
     1,
     0
    ],
    [
     "step",
-    "7",
-    19,
-    1,
-    0
-   ],
-   [
-    "step",
-    "9",
-    16,
-    1,
+    "6",
+    21,
+    2,
     0
    ],
    [
@@ -7267,11 +7525,8 @@
     0
    ],
    [
-    "step",
-    "9",
-    17,
-    1,
-    0
+    "preempt_for_space",
+    "6"
    ],
    [
     "loaded",
@@ -7285,24 +7540,24 @@
     1
    ]
   ],
-  "steps": 51,
+  "steps": 41,
   "admitted": 13,
   "hits": 1,
   "hit_tokens": 4,
-  "alloc_fail": 25,
-  "finished": 7,
-  "reads": 2878,
-  "preempted": 3,
+  "alloc_fail": 9,
+  "finished": 6,
+  "reads": 2326,
+  "preempted": 5,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 3,
-  "ext_async": 3,
+  "ext_sync": 4,
+  "ext_async": 2,
   "ext_tokens": 84,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 12
+  "remote_prefill": 2
  },
  {
   "seed": 116,
@@ -7317,83 +7572,25 @@
   "num_blocks": 24,
   "retention": 128,
   "steps_arg": 200,
-  "ok": false,
-  "error": "read of reads=95 computed=111 n=1: null block g=1 req=8 pos=111",
-  "tail": [
-   [
-    "step",
-    "4",
-    64,
-    1,
-    0
-   ],
-   [
-    "admit",
-    "9",
-    71,
-    0,
-    70,
-    false,
-    1
-   ],
-   [
-    "step",
-    "4",
-    65,
-    1,
-    0
-   ],
-   [
-    "step",
-    "9",
-    71,
-    1,
-    0
-   ],
-   [
-    "step",
-    "4",
-    66,
-    1,
-    0
-   ],
-   [
-    "step",
-    "9",
-    72,
-    1,
-    0
-   ],
-   [
-    "loaded",
-    "8",
-    111
-   ],
-   [
-    "resume",
-    "8",
-    111,
-    1
-   ]
-  ],
-  "steps": 103,
-  "admitted": 15,
-  "hits": 0,
-  "hit_tokens": 0,
-  "alloc_fail": 77,
-  "finished": 7,
-  "reads": 88547,
-  "preempted": 5,
+  "ok": true,
+  "steps": 200,
+  "admitted": 36,
+  "hits": 6,
+  "hit_tokens": 768,
+  "alloc_fail": 153,
+  "finished": 10,
+  "reads": 229194,
+  "preempted": 22,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 7,
-  "ext_async": 4,
-  "ext_tokens": 1350,
-  "ext_failed": 0,
+  "ext_sync": 10,
+  "ext_async": 8,
+  "ext_tokens": 2368,
+  "ext_failed": 2,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 20
+  "remote_prefill": 3
  },
  {
   "seed": 117,
@@ -7480,7 +7677,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 3
+  "remote_prefill": 2
  },
  {
   "seed": 118,
@@ -7513,7 +7710,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 4
+  "remote_prefill": 3
  },
  {
   "seed": 119,
@@ -7528,25 +7725,82 @@
   "num_blocks": 24,
   "retention": 4,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 28,
-  "hits": 3,
-  "hit_tokens": 40,
-  "alloc_fail": 311,
-  "finished": 20,
-  "reads": 11568,
-  "preempted": 7,
+  "ok": false,
+  "error": "read of reads=7 computed=22 n=1: null block g=1 req=5 pos=22",
+  "tail": [
+   [
+    "admit",
+    "4",
+    28,
+    0,
+    27,
+    false,
+    1
+   ],
+   [
+    "step",
+    "4",
+    28,
+    1,
+    0
+   ],
+   [
+    "step",
+    "4",
+    29,
+    1,
+    0
+   ],
+   [
+    "step",
+    "4",
+    30,
+    1,
+    0
+   ],
+   [
+    "preempt",
+    "4"
+   ],
+   [
+    "admit",
+    "5",
+    23,
+    0,
+    23,
+    true,
+    0
+   ],
+   [
+    "loaded",
+    "5",
+    22
+   ],
+   [
+    "resume",
+    "5",
+    22,
+    1
+   ]
+  ],
+  "steps": 45,
+  "admitted": 9,
+  "hits": 1,
+  "hit_tokens": 8,
+  "alloc_fail": 33,
+  "finished": 4,
+  "reads": 3596,
+  "preempted": 4,
   "accepted": 0,
   "rejected": 0,
   "ext_sync": 4,
-  "ext_async": 12,
-  "ext_tokens": 208,
-  "ext_failed": 1,
+  "ext_async": 2,
+  "ext_tokens": 107,
+  "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 63
+  "remote_prefill": 1
  },
  {
   "seed": 120,
@@ -7579,7 +7833,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 11
+  "remote_prefill": 3
  },
  {
   "seed": 121,
@@ -7595,80 +7849,78 @@
   "retention": 4,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=3 computed=11 n=1: null block g=1 req=46 pos=11",
+  "error": "read of reads=1 computed=9 n=1: null block g=1 req=14 pos=9",
   "tail": [
    [
-    "resume",
-    "45",
-    6,
-    1
-   ],
-   [
-    "step",
-    "45",
-    7,
-    1,
-    0
+    "preempt",
+    "13"
    ],
    [
     "admit",
-    "46",
-    12,
+    "13",
     6,
-    6,
+    4,
+    2,
     true,
     0
    ],
    [
-    "step",
-    "45",
-    8,
-    1,
-    0
-   ],
-   [
-    "free",
-    "45"
-   ],
-   [
     "admit",
-    "47",
-    9,
-    0,
-    9,
+    "14",
+    10,
+    4,
+    6,
     true,
     0
    ],
    [
     "loaded",
-    "46",
-    11
+    "13",
+    5
    ],
    [
     "resume",
-    "46",
-    11,
+    "13",
+    5,
+    1
+   ],
+   [
+    "step",
+    "13",
+    6,
+    1,
+    0
+   ],
+   [
+    "loaded",
+    "14",
+    9
+   ],
+   [
+    "resume",
+    "14",
+    9,
     1
    ]
   ],
-  "steps": 140,
-  "admitted": 57,
-  "hits": 15,
-  "hit_tokens": 60,
-  "alloc_fail": 19,
-  "finished": 46,
-  "reads": 5519,
-  "preempted": 5,
+  "steps": 46,
+  "admitted": 20,
+  "hits": 9,
+  "hit_tokens": 46,
+  "alloc_fail": 2,
+  "finished": 13,
+  "reads": 1526,
+  "preempted": 4,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 15,
-  "ext_async": 21,
-  "ext_tokens": 201,
-  "ext_failed": 4,
+  "ext_sync": 4,
+  "ext_async": 8,
+  "ext_tokens": 62,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 36
+  "remote_prefill": 5
  },
  {
   "seed": 122,
@@ -7701,7 +7953,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 15
+  "remote_prefill": 6
  },
  {
   "seed": 123,
@@ -7789,7 +8041,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 4
+  "remote_prefill": 1
  },
  {
   "seed": 124,
@@ -7880,7 +8132,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 11
+  "remote_prefill": 6
  },
  {
   "seed": 125,
@@ -7896,78 +8148,73 @@
   "retention": 0,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=3 computed=9 n=1: null block g=1 req=21 pos=9",
+  "error": "read of reads=7 computed=13 n=1: null block g=1 req=54 pos=13",
   "tail": [
    [
+    "free",
+    "53"
+   ],
+   [
+    "free",
+    "50"
+   ],
+   [
     "step",
-    "20",
-    19,
+    "52",
+    7,
     1,
     0
    ],
    [
-    "free",
-    "18"
+    "step",
+    "52",
+    8,
+    1,
+    0
    ],
    [
     "admit",
-    "21",
-    10,
+    "54",
+    14,
     0,
-    10,
+    14,
     true,
     0
    ],
    [
     "free",
-    "20"
-   ],
-   [
-    "admit",
-    "22",
-    9,
-    0,
-    0,
-    false,
-    9
-   ],
-   [
-    "step",
-    "22",
-    9,
-    1,
-    0
+    "52"
    ],
    [
     "loaded",
-    "21",
-    9
+    "54",
+    13
    ],
    [
     "resume",
-    "21",
-    9,
+    "54",
+    13,
     1
    ]
   ],
-  "steps": 71,
-  "admitted": 30,
-  "hits": 7,
-  "hit_tokens": 40,
-  "alloc_fail": 33,
-  "finished": 21,
-  "reads": 4921,
-  "preempted": 6,
+  "steps": 133,
+  "admitted": 67,
+  "hits": 17,
+  "hit_tokens": 70,
+  "alloc_fail": 26,
+  "finished": 54,
+  "reads": 8334,
+  "preempted": 11,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 3,
-  "ext_async": 4,
-  "ext_tokens": 27,
+  "ext_sync": 9,
+  "ext_async": 5,
+  "ext_tokens": 83,
   "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 6
+  "remote_prefill": 2
  },
  {
   "seed": 126,
@@ -7984,23 +8231,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 46,
-  "hits": 20,
-  "hit_tokens": 688,
-  "alloc_fail": 88,
-  "finished": 31,
-  "reads": 187065,
-  "preempted": 10,
+  "admitted": 54,
+  "hits": 28,
+  "hit_tokens": 960,
+  "alloc_fail": 101,
+  "finished": 29,
+  "reads": 244126,
+  "preempted": 21,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 9,
-  "ext_async": 9,
-  "ext_tokens": 780,
-  "ext_failed": 1,
+  "ext_sync": 10,
+  "ext_async": 13,
+  "ext_tokens": 789,
+  "ext_failed": 2,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 28
+  "remote_prefill": 5
  },
  {
   "seed": 127,
@@ -8087,7 +8334,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 12
+  "remote_prefill": 4
  },
  {
   "seed": 128,
@@ -8297,7 +8544,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 9
+  "remote_prefill": 6
  },
  {
   "seed": 131,
@@ -8385,7 +8632,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 9
+  "remote_prefill": 6
  },
  {
   "seed": 132,
@@ -8400,25 +8647,85 @@
   "num_blocks": 40,
   "retention": null,
   "steps_arg": 200,
-  "ok": true,
+  "ok": false,
+  "error": "read of reads=15 computed=30 n=1: null block g=1 req=43 pos=30",
+  "tail": [
+   [
+    "step",
+    "42",
+    24,
+    9,
+    0
+   ],
+   [
+    "admit",
+    "43",
+    31,
+    20,
+    11,
+    true,
+    0
+   ],
+   [
+    "step",
+    "42",
+    33,
+    1,
+    0
+   ],
+   [
+    "admit",
+    "44",
+    3,
+    0,
+    0,
+    false,
+    3
+   ],
+   [
+    "step",
+    "42",
+    34,
+    1,
+    0
+   ],
+   [
+    "step",
+    "44",
+    3,
+    1,
+    0
+   ],
+   [
+    "loaded",
+    "43",
+    30
+   ],
+   [
+    "resume",
+    "43",
+    30,
+    1
+   ]
+  ],
   "steps": 200,
-  "admitted": 45,
-  "hits": 9,
-  "hit_tokens": 148,
-  "alloc_fail": 280,
-  "finished": 33,
-  "reads": 29141,
-  "preempted": 11,
+  "admitted": 74,
+  "hits": 13,
+  "hit_tokens": 176,
+  "alloc_fail": 85,
+  "finished": 42,
+  "reads": 38053,
+  "preempted": 28,
   "accepted": 0,
   "rejected": 0,
   "ext_sync": 11,
-  "ext_async": 5,
-  "ext_tokens": 249,
-  "ext_failed": 0,
+  "ext_async": 14,
+  "ext_tokens": 352,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 25
+  "remote_prefill": 6
  },
  {
   "seed": 133,
@@ -8434,80 +8741,79 @@
   "retention": 16,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=27 computed=42 n=1: null block g=1 req=51 pos=42",
+  "error": "read of reads=31 computed=46 n=1: null block g=1 req=20 pos=46",
   "tail": [
    [
+    "admit",
+    "21",
+    63,
+    0,
+    40,
+    false,
+    23
+   ],
+   [
     "step",
-    "44",
-    24,
+    "17",
+    31,
+    1,
+    0
+   ],
+   [
+    "free",
+    "19"
+   ],
+   [
+    "step",
+    "21",
+    63,
     1,
     0
    ],
    [
     "step",
-    "49",
-    28,
+    "17",
+    32,
     1,
     0
    ],
    [
     "step",
-    "50",
-    49,
-    1,
-    0
-   ],
-   [
-    "step",
-    "44",
-    25,
-    1,
-    0
-   ],
-   [
-    "step",
-    "49",
-    29,
-    1,
-    0
-   ],
-   [
-    "step",
-    "50",
-    50,
+    "21",
+    64,
     1,
     0
    ],
    [
     "loaded",
-    "51",
-    42
+    "20",
+    46
    ],
    [
     "resume",
-    "51",
-    42,
+    "20",
+    46,
     1
    ]
   ],
-  "steps": 193,
-  "admitted": 68,
-  "hits": 9,
-  "hit_tokens": 344,
-  "alloc_fail": 1,
-  "finished": 48,
-  "reads": 65060,
-  "preempted": 12,
+  "steps": 74,
+  "admitted": 27,
+  "hits": 6,
+  "hit_tokens": 248,
+  "alloc_fail": 3,
+  "finished": 19,
+  "reads": 34940,
+  "preempted": 4,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 28,
-  "ext_async": 25,
-  "ext_tokens": 1973,
-  "ext_failed": 4,
+  "ext_sync": 8,
+  "ext_async": 10,
+  "ext_tokens": 577,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 34
+  "remote_prefill": 6
  },
  {
   "seed": 134,
@@ -8628,7 +8934,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 5
+  "remote_prefill": 2
  },
  {
   "seed": 136,
@@ -8711,7 +9017,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 17
+  "remote_prefill": 7
  },
  {
   "seed": 137,
@@ -8727,78 +9033,76 @@
   "retention": 0,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=9 computed=16 n=1: null block g=1 req=57 pos=16",
+  "error": "read of reads=3 computed=10 n=1: null block g=1 req=15 pos=10",
   "tail": [
    [
     "step",
-    "55",
-    9,
+    "14",
+    16,
     1,
     0
-   ],
-   [
-    "admit",
-    "56",
-    1,
-    0,
-    0,
-    false,
-    1
-   ],
-   [
-    "free",
-    "55"
    ],
    [
     "step",
-    "56",
-    1,
+    "13",
+    15,
     1,
     0
    ],
    [
+    "step",
+    "14",
+    17,
+    1,
+    0
+   ],
+   [
+    "free",
+    "13"
+   ],
+   [
     "admit",
-    "57",
-    17,
+    "15",
+    11,
     0,
-    17,
+    11,
     true,
     0
    ],
    [
     "free",
-    "56"
+    "14"
    ],
    [
     "loaded",
-    "57",
-    16
+    "15",
+    10
    ],
    [
     "resume",
-    "57",
-    16,
+    "15",
+    10,
     1
    ]
   ],
-  "steps": 171,
-  "admitted": 64,
-  "hits": 14,
-  "hit_tokens": 50,
-  "alloc_fail": 41,
-  "finished": 57,
-  "reads": 9029,
-  "preempted": 5,
+  "steps": 48,
+  "admitted": 20,
+  "hits": 4,
+  "hit_tokens": 14,
+  "alloc_fail": 3,
+  "finished": 15,
+  "reads": 2243,
+  "preempted": 3,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 14,
-  "ext_async": 14,
-  "ext_tokens": 196,
+  "ext_sync": 5,
+  "ext_async": 3,
+  "ext_tokens": 56,
   "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 30
+  "remote_prefill": 1
  },
  {
   "seed": 138,
@@ -8884,7 +9188,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 19
+  "remote_prefill": 7
  },
  {
   "seed": 139,
@@ -8974,7 +9278,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 7
+  "remote_prefill": 3
  },
  {
   "seed": 140,
@@ -8990,79 +9294,81 @@
   "retention": 8,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=1 computed=6 n=1: null block g=1 req=10 pos=6",
+  "error": "read of reads=5 computed=10 n=1: null block g=1 req=11 pos=10",
   "tail": [
    [
+    "admit",
+    "10",
+    10,
+    2,
+    0,
+    false,
+    2
+   ],
+   [
     "step",
-    "9",
-    5,
-    1,
+    "10",
+    4,
+    2,
     0
    ],
    [
     "step",
-    "9",
+    "10",
     6,
     1,
     0
    ],
    [
     "step",
-    "9",
+    "10",
     7,
     1,
     0
    ],
    [
     "admit",
-    "10",
-    7,
+    "11",
+    11,
     0,
-    7,
+    11,
     true,
     0
    ],
    [
-    "step",
-    "9",
-    8,
-    1,
-    0
-   ],
-   [
-    "free",
-    "9"
+    "preempt_for_space",
+    "10"
    ],
    [
     "loaded",
-    "10",
-    6
+    "11",
+    10
    ],
    [
     "resume",
-    "10",
-    6,
+    "11",
+    10,
     1
    ]
   ],
-  "steps": 52,
-  "admitted": 12,
-  "hits": 0,
-  "hit_tokens": 0,
-  "alloc_fail": 39,
+  "steps": 49,
+  "admitted": 21,
+  "hits": 8,
+  "hit_tokens": 42,
+  "alloc_fail": 15,
   "finished": 10,
-  "reads": 1163,
-  "preempted": 0,
+  "reads": 1256,
+  "preempted": 8,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 4,
-  "ext_async": 6,
-  "ext_tokens": 71,
-  "ext_failed": 1,
+  "ext_sync": 3,
+  "ext_async": 8,
+  "ext_tokens": 97,
+  "ext_failed": 2,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 20
+  "remote_prefill": 3
  },
  {
   "seed": 141,
@@ -9184,7 +9490,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 7
+  "remote_prefill": 1
  },
  {
   "seed": 143,
@@ -9200,79 +9506,76 @@
   "retention": 0,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=11 computed=12 n=1: null block g=1 req=64 pos=12",
+  "error": "read of reads=9 computed=10 n=1: null block g=1 req=50 pos=10",
   "tail": [
    [
-    "admit",
-    "64",
-    13,
+    "free",
+    "46"
+   ],
+   [
+    "step",
+    "49",
+    9,
+    1,
+    0
+   ],
+   [
+    "step",
+    "49",
     10,
-    3,
+    1,
+    0
+   ],
+   [
+    "admit",
+    "50",
+    11,
+    4,
+    7,
     true,
     0
    ],
    [
+    "step",
+    "49",
+    11,
+    1,
+    0
+   ],
+   [
     "free",
-    "58"
-   ],
-   [
-    "step",
-    "61",
-    6,
-    1,
-    0
-   ],
-   [
-    "step",
-    "63",
-    7,
-    1,
-    0
-   ],
-   [
-    "step",
-    "61",
-    7,
-    1,
-    0
-   ],
-   [
-    "step",
-    "63",
-    8,
-    1,
-    0
+    "49"
    ],
    [
     "loaded",
-    "64",
-    12
+    "50",
+    10
    ],
    [
     "resume",
-    "64",
-    12,
+    "50",
+    10,
     1
    ]
   ],
-  "steps": 156,
-  "admitted": 70,
-  "hits": 17,
-  "hit_tokens": 116,
-  "alloc_fail": 4,
-  "finished": 62,
-  "reads": 6226,
-  "preempted": 4,
+  "steps": 125,
+  "admitted": 61,
+  "hits": 27,
+  "hit_tokens": 160,
+  "alloc_fail": 5,
+  "finished": 50,
+  "reads": 5851,
+  "preempted": 9,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 4,
-  "ext_async": 4,
-  "ext_tokens": 42,
+  "ext_sync": 2,
+  "ext_async": 5,
+  "ext_tokens": 29,
   "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 5
+  "remote_prefill": 1
  },
  {
   "seed": 144,
@@ -9287,25 +9590,77 @@
   "num_blocks": 40,
   "retention": 4,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 38,
-  "hits": 9,
-  "hit_tokens": 156,
-  "alloc_fail": 347,
-  "finished": 28,
-  "reads": 30016,
-  "preempted": 9,
+  "ok": false,
+  "error": "read of reads=7 computed=22 n=1: null block g=1 req=26 pos=22",
+  "tail": [
+   [
+    "admit",
+    "26",
+    23,
+    20,
+    3,
+    true,
+    0
+   ],
+   [
+    "step",
+    "22",
+    44,
+    1,
+    0
+   ],
+   [
+    "loaded",
+    "27",
+    3
+   ],
+   [
+    "resume",
+    "27",
+    3,
+    1
+   ],
+   [
+    "step",
+    "22",
+    45,
+    1,
+    0
+   ],
+   [
+    "free",
+    "27"
+   ],
+   [
+    "loaded",
+    "26",
+    22
+   ],
+   [
+    "resume",
+    "26",
+    22,
+    1
+   ]
+  ],
+  "steps": 138,
+  "admitted": 47,
+  "hits": 19,
+  "hit_tokens": 300,
+  "alloc_fail": 62,
+  "finished": 26,
+  "reads": 30197,
+  "preempted": 19,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 3,
-  "ext_async": 3,
-  "ext_tokens": 74,
+  "ext_sync": 4,
+  "ext_async": 4,
+  "ext_tokens": 158,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 20
+  "remote_prefill": 3
  },
  {
   "seed": 145,
@@ -9388,7 +9743,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 8
+  "remote_prefill": 5
  },
  {
   "seed": 146,
@@ -9514,7 +9869,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 19
+  "remote_prefill": 8
  },
  {
   "seed": 148,
@@ -9601,7 +9956,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 7
+  "remote_prefill": 3
  },
  {
   "seed": 149,
@@ -9616,25 +9971,80 @@
   "num_blocks": 40,
   "retention": 0,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 90,
-  "hits": 23,
-  "hit_tokens": 106,
-  "alloc_fail": 53,
-  "finished": 73,
-  "reads": 10954,
-  "preempted": 14,
+  "ok": false,
+  "error": "read of reads=5 computed=10 n=1: null block g=1 req=30 pos=10",
+  "tail": [
+   [
+    "step",
+    "27",
+    5,
+    1,
+    0
+   ],
+   [
+    "step",
+    "29",
+    6,
+    5,
+    0
+   ],
+   [
+    "admit",
+    "30",
+    11,
+    0,
+    11,
+    true,
+    0
+   ],
+   [
+    "free",
+    "27"
+   ],
+   [
+    "step",
+    "29",
+    11,
+    1,
+    0
+   ],
+   [
+    "step",
+    "29",
+    12,
+    4,
+    0
+   ],
+   [
+    "loaded",
+    "30",
+    10
+   ],
+   [
+    "resume",
+    "30",
+    10,
+    1
+   ]
+  ],
+  "steps": 68,
+  "admitted": 39,
+  "hits": 13,
+  "hit_tokens": 46,
+  "alloc_fail": 11,
+  "finished": 29,
+  "reads": 4645,
+  "preempted": 8,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 9,
-  "ext_async": 11,
-  "ext_tokens": 122,
-  "ext_failed": 2,
+  "ext_sync": 3,
+  "ext_async": 3,
+  "ext_tokens": 37,
+  "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 19
+  "remote_prefill": 3
  },
  {
   "seed": 150,
@@ -9667,7 +10077,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 8
+  "remote_prefill": 1
  },
  {
   "seed": 151,
@@ -9752,7 +10162,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 11
+  "remote_prefill": 6
  },
  {
   "seed": 152,
@@ -9767,25 +10177,79 @@
   "num_blocks": 24,
   "retention": 8,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 16,
-  "hits": 2,
-  "hit_tokens": 16,
-  "alloc_fail": 490,
-  "finished": 11,
-  "reads": 9345,
-  "preempted": 3,
+  "ok": false,
+  "error": "read of reads=7 computed=22 n=1: null block g=1 req=7 pos=22",
+  "tail": [
+   [
+    "admit",
+    "7",
+    23,
+    8,
+    0,
+    false,
+    8
+   ],
+   [
+    "preempt_for_space",
+    "7"
+   ],
+   [
+    "step",
+    "6",
+    20,
+    1,
+    0
+   ],
+   [
+    "step",
+    "6",
+    21,
+    1,
+    0
+   ],
+   [
+    "free",
+    "6"
+   ],
+   [
+    "admit",
+    "7",
+    23,
+    12,
+    11,
+    true,
+    0
+   ],
+   [
+    "loaded",
+    "7",
+    22
+   ],
+   [
+    "resume",
+    "7",
+    22,
+    1
+   ]
+  ],
+  "steps": 37,
+  "admitted": 10,
+  "hits": 3,
+  "hit_tokens": 24,
+  "alloc_fail": 18,
+  "finished": 7,
+  "reads": 5557,
+  "preempted": 2,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 1,
-  "ext_async": 0,
-  "ext_tokens": 16,
+  "ext_sync": 2,
+  "ext_async": 1,
+  "ext_tokens": 40,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 27
+  "remote_prefill": 1
  },
  {
   "seed": 153,
@@ -9867,7 +10331,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 34
+  "remote_prefill": 18
  },
  {
   "seed": 154,
@@ -9955,7 +10419,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 2
+  "remote_prefill": 1
  },
  {
   "seed": 155,
@@ -10046,7 +10510,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 7
+  "remote_prefill": 3
  },
  {
   "seed": 156,
@@ -10063,23 +10527,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 27,
-  "hits": 3,
-  "hit_tokens": 176,
-  "alloc_fail": 289,
-  "finished": 13,
-  "reads": 131983,
-  "preempted": 11,
+  "admitted": 58,
+  "hits": 14,
+  "hit_tokens": 752,
+  "alloc_fail": 143,
+  "finished": 17,
+  "reads": 137586,
+  "preempted": 39,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 2,
-  "ext_async": 8,
-  "ext_tokens": 751,
-  "ext_failed": 1,
+  "ext_sync": 14,
+  "ext_async": 11,
+  "ext_tokens": 1611,
+  "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 17
+  "remote_prefill": 1
  },
  {
   "seed": 157,
@@ -10096,23 +10560,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 15,
-  "hits": 1,
-  "hit_tokens": 128,
-  "alloc_fail": 241,
-  "finished": 6,
-  "reads": 510101,
-  "preempted": 7,
+  "admitted": 24,
+  "hits": 9,
+  "hit_tokens": 2496,
+  "alloc_fail": 175,
+  "finished": 9,
+  "reads": 258266,
+  "preempted": 13,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 5,
-  "ext_async": 6,
-  "ext_tokens": 4250,
+  "ext_sync": 6,
+  "ext_async": 8,
+  "ext_tokens": 5687,
   "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 46
+  "remote_prefill": 4
  },
  {
   "seed": 158,
@@ -10202,7 +10666,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 2
+  "remote_prefill": 1
  },
  {
   "seed": 159,
@@ -10219,23 +10683,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 37,
-  "hits": 9,
-  "hit_tokens": 120,
-  "alloc_fail": 433,
-  "finished": 28,
-  "reads": 26830,
-  "preempted": 8,
+  "admitted": 83,
+  "hits": 31,
+  "hit_tokens": 360,
+  "alloc_fail": 96,
+  "finished": 43,
+  "reads": 46809,
+  "preempted": 35,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 2,
-  "ext_async": 1,
-  "ext_tokens": 30,
-  "ext_failed": 0,
+  "ext_sync": 8,
+  "ext_async": 6,
+  "ext_tokens": 188,
+  "ext_failed": 2,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 29
+  "remote_prefill": 1
  },
  {
   "seed": 160,
@@ -10326,7 +10790,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 2
+  "remote_prefill": 1
  },
  {
   "seed": 161,
@@ -10415,7 +10879,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 21
+  "remote_prefill": 9
  },
  {
   "seed": 162,
@@ -10502,7 +10966,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 6
+  "remote_prefill": 5
  },
  {
   "seed": 163,
@@ -10535,7 +10999,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 10
+  "remote_prefill": 5
  },
  {
   "seed": 164,
@@ -10618,7 +11082,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 5
+  "remote_prefill": 3
  },
  {
   "seed": 165,
@@ -10707,7 +11171,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 10
+  "remote_prefill": 4
  },
  {
   "seed": 166,
@@ -10856,7 +11320,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 13
+  "remote_prefill": 8
  },
  {
   "seed": 168,
@@ -10871,25 +11335,81 @@
   "num_blocks": 40,
   "retention": 0,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 43,
-  "hits": 14,
-  "hit_tokens": 576,
-  "alloc_fail": 157,
-  "finished": 27,
-  "reads": 155822,
-  "preempted": 11,
+  "ok": false,
+  "error": "read of reads=15 computed=62 n=1: null block g=1 req=16 pos=62",
+  "tail": [
+   [
+    "step",
+    "14",
+    21,
+    1,
+    0
+   ],
+   [
+    "step",
+    "15",
+    91,
+    1,
+    0
+   ],
+   [
+    "step",
+    "14",
+    22,
+    1,
+    0
+   ],
+   [
+    "step",
+    "15",
+    92,
+    1,
+    0
+   ],
+   [
+    "step",
+    "14",
+    23,
+    1,
+    0
+   ],
+   [
+    "step",
+    "15",
+    93,
+    1,
+    0
+   ],
+   [
+    "loaded",
+    "16",
+    62
+   ],
+   [
+    "resume",
+    "16",
+    62,
+    1
+   ]
+  ],
+  "steps": 106,
+  "admitted": 28,
+  "hits": 5,
+  "hit_tokens": 352,
+  "alloc_fail": 52,
+  "finished": 14,
+  "reads": 80217,
+  "preempted": 10,
   "accepted": 0,
   "rejected": 0,
   "ext_sync": 12,
-  "ext_async": 19,
-  "ext_tokens": 1375,
-  "ext_failed": 2,
+  "ext_async": 11,
+  "ext_tokens": 1227,
+  "ext_failed": 1,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 56
+  "remote_prefill": 4
  },
  {
   "seed": 169,
@@ -10977,7 +11497,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 9
+  "remote_prefill": 6
  },
  {
   "seed": 170,
@@ -10992,77 +11512,25 @@
   "num_blocks": 40,
   "retention": 0,
   "steps_arg": 200,
-  "ok": false,
-  "error": "read of reads=23 computed=34 n=1: null block g=1 req=19 pos=34",
-  "tail": [
-   [
-    "step",
-    "18",
-    38,
-    1,
-    0
-   ],
-   [
-    "step",
-    "16",
-    30,
-    1,
-    0
-   ],
-   [
-    "free",
-    "18"
-   ],
-   [
-    "admit",
-    "19",
-    35,
-    0,
-    35,
-    true,
-    0
-   ],
-   [
-    "step",
-    "16",
-    31,
-    1,
-    0
-   ],
-   [
-    "preempt",
-    "16"
-   ],
-   [
-    "loaded",
-    "19",
-    34
-   ],
-   [
-    "resume",
-    "19",
-    34,
-    1
-   ]
-  ],
-  "steps": 99,
-  "admitted": 24,
-  "hits": 0,
-  "hit_tokens": 0,
-  "alloc_fail": 85,
-  "finished": 18,
-  "reads": 25198,
-  "preempted": 5,
+  "ok": true,
+  "steps": 200,
+  "admitted": 64,
+  "hits": 2,
+  "hit_tokens": 72,
+  "alloc_fail": 97,
+  "finished": 32,
+  "reads": 49445,
+  "preempted": 26,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 4,
-  "ext_async": 7,
-  "ext_tokens": 399,
-  "ext_failed": 0,
+  "ext_sync": 12,
+  "ext_async": 23,
+  "ext_tokens": 1217,
+  "ext_failed": 3,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 13
+  "remote_prefill": 9
  },
  {
   "seed": 171,
@@ -11095,7 +11563,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 3
+  "remote_prefill": 0
  },
  {
   "seed": 172,
@@ -11128,7 +11596,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 8
+  "remote_prefill": 4
  },
  {
   "seed": 173,
@@ -11217,7 +11685,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 3
+  "remote_prefill": 1
  },
  {
   "seed": 174,
@@ -11305,7 +11773,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 9
+  "remote_prefill": 2
  },
  {
   "seed": 175,
@@ -11321,76 +11789,81 @@
   "retention": 0,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=11 computed=15 n=1: null block g=1 req=9 pos=15",
+  "error": "read of reads=27 computed=31 n=1: null block g=1 req=16 pos=31",
   "tail": [
    [
-    "free",
-    "8"
+    "resume",
+    "15",
+    23,
+    1
    ],
    [
-    "free",
-    "5"
+    "step",
+    "14",
+    14,
+    1,
+    0
+   ],
+   [
+    "step",
+    "15",
+    24,
+    1,
+    0
    ],
    [
     "admit",
-    "9",
-    16,
-    0,
-    16,
+    "16",
+    32,
+    20,
+    12,
     true,
     0
    ],
    [
     "step",
-    "7",
-    20,
+    "14",
+    15,
     1,
     0
    ],
    [
     "step",
-    "7",
-    21,
-    1,
-    0
-   ],
-   [
-    "step",
-    "7",
-    22,
+    "15",
+    25,
     1,
     0
    ],
    [
     "loaded",
-    "9",
-    15
+    "16",
+    31
    ],
    [
     "resume",
-    "9",
-    15,
+    "16",
+    31,
     1
    ]
   ],
-  "steps": 34,
-  "admitted": 12,
-  "hits": 1,
-  "hit_tokens": 28,
-  "alloc_fail": 10,
-  "finished": 8,
-  "reads": 4546,
-  "preempted": 2,
+  "steps": 55,
+  "admitted": 23,
+  "hits": 6,
+  "hit_tokens": 116,
+  "alloc_fail": 5,
+  "finished": 14,
+  "reads": 5545,
+  "preempted": 4,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 3,
-  "ext_async": 4,
-  "ext_tokens": 151,
-  "ext_failed": 0,
+  "ext_sync": 8,
+  "ext_async": 10,
+  "ext_tokens": 299,
+  "ext_failed": 2,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 8
+  "remote_prefill": 3
  },
  {
   "seed": 176,
@@ -11472,7 +11945,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 4
+  "remote_prefill": 1
  },
  {
   "seed": 177,
@@ -11487,25 +11960,82 @@
   "num_blocks": 40,
   "retention": 32,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 34,
+  "ok": false,
+  "error": "read of reads=51 computed=59 n=1: null block g=1 req=12 pos=59",
+  "tail": [
+   [
+    "admit",
+    "12",
+    60,
+    0,
+    0,
+    false,
+    16
+   ],
+   [
+    "step",
+    "10",
+    28,
+    1,
+    0
+   ],
+   [
+    "preempt_for_space",
+    "12"
+   ],
+   [
+    "step",
+    "10",
+    29,
+    1,
+    0
+   ],
+   [
+    "admit",
+    "12",
+    60,
+    0,
+    60,
+    true,
+    0
+   ],
+   [
+    "step",
+    "10",
+    30,
+    1,
+    0
+   ],
+   [
+    "loaded",
+    "12",
+    59
+   ],
+   [
+    "resume",
+    "12",
+    59,
+    1
+   ]
+  ],
+  "steps": 108,
+  "admitted": 21,
   "hits": 1,
-  "hit_tokens": 32,
-  "alloc_fail": 204,
-  "finished": 25,
-  "reads": 37266,
-  "preempted": 7,
+  "hit_tokens": 8,
+  "alloc_fail": 73,
+  "finished": 11,
+  "reads": 17885,
+  "preempted": 6,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 11,
-  "ext_async": 6,
-  "ext_tokens": 474,
-  "ext_failed": 0,
+  "ext_sync": 4,
+  "ext_async": 9,
+  "ext_tokens": 397,
+  "ext_failed": 2,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 37
+  "remote_prefill": 3
  },
  {
   "seed": 178,
@@ -11772,7 +12302,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 14
+  "remote_prefill": 8
  },
  {
   "seed": 181,
@@ -11805,7 +12335,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 20
+  "remote_prefill": 8
  },
  {
   "seed": 182,
@@ -11820,74 +12350,25 @@
   "num_blocks": 80,
   "retention": 0,
   "steps_arg": 200,
-  "ok": false,
-  "error": "read of reads=31 computed=38 n=1: null block g=1 req=8 pos=38",
-  "tail": [
-   [
-    "admit",
-    "9",
-    24,
-    0,
-    23,
-    true,
-    0
-   ],
-   [
-    "free",
-    "0"
-   ],
-   [
-    "free",
-    "7"
-   ],
-   [
-    "loaded",
-    "8",
-    38
-   ],
-   [
-    "loaded",
-    "9",
-    23
-   ],
-   [
-    "resume",
-    "9",
-    23,
-    1
-   ],
-   [
-    "step",
-    "9",
-    24,
-    1,
-    0
-   ],
-   [
-    "resume",
-    "8",
-    38,
-    1
-   ]
-  ],
-  "steps": 30,
-  "admitted": 11,
-  "hits": 3,
-  "hit_tokens": 80,
+  "ok": true,
+  "steps": 200,
+  "admitted": 65,
+  "hits": 22,
+  "hit_tokens": 712,
   "alloc_fail": 1,
-  "finished": 8,
-  "reads": 16200,
-  "preempted": 0,
+  "finished": 52,
+  "reads": 81407,
+  "preempted": 8,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 2,
-  "ext_async": 4,
-  "ext_tokens": 147,
-  "ext_failed": 1,
+  "ext_sync": 15,
+  "ext_async": 19,
+  "ext_tokens": 826,
+  "ext_failed": 4,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 3
+  "remote_prefill": 6
  },
  {
   "seed": 183,
@@ -11977,7 +12458,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 4
+  "remote_prefill": 2
  },
  {
   "seed": 184,
@@ -12067,7 +12548,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 7
+  "remote_prefill": 4
  },
  {
   "seed": 185,
@@ -12157,7 +12638,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 8
+  "remote_prefill": 4
  },
  {
   "seed": 186,
@@ -12246,7 +12727,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 7
+  "remote_prefill": 2
  },
  {
   "seed": 187,
@@ -12261,25 +12742,79 @@
   "num_blocks": 24,
   "retention": 32,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 19,
+  "ok": false,
+  "error": "read of reads=87 computed=95 n=1: null block g=1 req=3 pos=95",
+  "tail": [
+   [
+    "resume",
+    "2",
+    102,
+    1
+   ],
+   [
+    "step",
+    "1",
+    61,
+    1,
+    0
+   ],
+   [
+    "free",
+    "2"
+   ],
+   [
+    "step",
+    "1",
+    62,
+    1,
+    0
+   ],
+   [
+    "admit",
+    "3",
+    96,
+    0,
+    96,
+    true,
+    0
+   ],
+   [
+    "step",
+    "1",
+    63,
+    1,
+    0
+   ],
+   [
+    "loaded",
+    "3",
+    95
+   ],
+   [
+    "resume",
+    "3",
+    95,
+    1
+   ]
+  ],
+  "steps": 33,
+  "admitted": 5,
   "hits": 0,
   "hit_tokens": 0,
-  "alloc_fail": 247,
-  "finished": 10,
-  "reads": 48420,
-  "preempted": 7,
+  "alloc_fail": 21,
+  "finished": 2,
+  "reads": 6917,
+  "preempted": 1,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 8,
-  "ext_async": 8,
-  "ext_tokens": 985,
-  "ext_failed": 1,
+  "ext_sync": 1,
+  "ext_async": 3,
+  "ext_tokens": 332,
+  "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 46
+  "remote_prefill": 2
  },
  {
   "seed": 188,
@@ -12296,23 +12831,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 40,
-  "hits": 13,
-  "hit_tokens": 544,
-  "alloc_fail": 201,
-  "finished": 25,
-  "reads": 180166,
-  "preempted": 10,
+  "admitted": 71,
+  "hits": 36,
+  "hit_tokens": 2160,
+  "alloc_fail": 115,
+  "finished": 26,
+  "reads": 171307,
+  "preempted": 42,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 15,
-  "ext_async": 14,
-  "ext_tokens": 1408,
-  "ext_failed": 3,
+  "ext_sync": 25,
+  "ext_async": 26,
+  "ext_tokens": 2074,
+  "ext_failed": 2,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 67
+  "remote_prefill": 13
  },
  {
   "seed": 189,
@@ -12327,25 +12862,79 @@
   "num_blocks": 24,
   "retention": 8,
   "steps_arg": 200,
-  "ok": true,
-  "steps": 200,
-  "admitted": 29,
-  "hits": 4,
-  "hit_tokens": 40,
-  "alloc_fail": 228,
-  "finished": 21,
-  "reads": 24679,
-  "preempted": 3,
+  "ok": false,
+  "error": "read of reads=27 computed=35 n=1: null block g=1 req=15 pos=35",
+  "tail": [
+   [
+    "step",
+    "14",
+    73,
+    1,
+    0
+   ],
+   [
+    "step",
+    "14",
+    74,
+    1,
+    0
+   ],
+   [
+    "free",
+    "14"
+   ],
+   [
+    "admit",
+    "12",
+    49,
+    0,
+    48,
+    false,
+    1
+   ],
+   [
+    "free",
+    "12"
+   ],
+   [
+    "admit",
+    "15",
+    36,
+    0,
+    36,
+    true,
+    0
+   ],
+   [
+    "loaded",
+    "15",
+    35
+   ],
+   [
+    "resume",
+    "15",
+    35,
+    1
+   ]
+  ],
+  "steps": 195,
+  "admitted": 34,
+  "hits": 8,
+  "hit_tokens": 152,
+  "alloc_fail": 141,
+  "finished": 15,
+  "reads": 19405,
+  "preempted": 13,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 6,
-  "ext_async": 13,
-  "ext_tokens": 515,
-  "ext_failed": 1,
+  "ext_sync": 9,
+  "ext_async": 20,
+  "ext_tokens": 932,
+  "ext_failed": 5,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 55
+  "remote_prefill": 7
  },
  {
   "seed": 190,
@@ -12361,82 +12950,76 @@
   "retention": 0,
   "steps_arg": 200,
   "ok": false,
-  "error": "read of reads=7 computed=12 n=1: null block g=1 req=35 pos=12",
+  "error": "read of reads=11 computed=16 n=1: null block g=1 req=40 pos=16",
   "tail": [
    [
     "step",
-    "34",
-    4,
-    2,
-    0
-   ],
-   [
-    "step",
-    "33",
-    14,
+    "38",
+    12,
     1,
     0
    ],
    [
     "step",
-    "34",
-    6,
+    "39",
+    5,
     1,
     0
    ],
    [
-    "step",
-    "33",
-    15,
-    1,
-    0
-   ],
-   [
-    "step",
-    "34",
-    7,
-    1,
-    0
+    "preempt_for_space",
+    "40"
    ],
    [
     "admit",
-    "35",
-    13,
-    0,
-    13,
+    "40",
+    17,
+    10,
+    7,
     true,
     0
    ],
    [
+    "step",
+    "38",
+    13,
+    1,
+    0
+   ],
+   [
+    "free",
+    "39"
+   ],
+   [
     "loaded",
-    "35",
-    12
+    "40",
+    16
    ],
    [
     "resume",
-    "35",
-    12,
+    "40",
+    16,
     1
    ]
   ],
-  "steps": 96,
-  "admitted": 41,
-  "hits": 6,
-  "hit_tokens": 38,
-  "alloc_fail": 25,
-  "finished": 33,
-  "reads": 5018,
-  "preempted": 4,
+  "steps": 123,
+  "admitted": 52,
+  "hits": 12,
+  "hit_tokens": 72,
+  "alloc_fail": 16,
+  "finished": 39,
+  "reads": 6596,
+  "preempted": 11,
   "accepted": 0,
   "rejected": 0,
   "ext_sync": 12,
-  "ext_async": 7,
-  "ext_tokens": 128,
+  "ext_async": 8,
+  "ext_tokens": 157,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 17
+  "remote_prefill": 5
  },
  {
   "seed": 191,
@@ -12527,7 +13110,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 7
+  "remote_prefill": 3
  },
  {
   "seed": 192,
@@ -12613,7 +13196,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 9
+  "remote_prefill": 4
  },
  {
   "seed": 193,
@@ -12646,7 +13229,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 7
+  "remote_prefill": 3
  },
  {
   "seed": 194,
@@ -12679,7 +13262,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 24
+  "remote_prefill": 9
  },
  {
   "seed": 195,
@@ -12696,23 +13279,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 27,
-  "hits": 3,
-  "hit_tokens": 768,
-  "alloc_fail": 247,
-  "finished": 14,
-  "reads": 1851965,
-  "preempted": 10,
+  "admitted": 46,
+  "hits": 9,
+  "hit_tokens": 1408,
+  "alloc_fail": 110,
+  "finished": 12,
+  "reads": 1146534,
+  "preempted": 28,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 6,
-  "ext_async": 8,
-  "ext_tokens": 3807,
-  "ext_failed": 1,
+  "ext_sync": 7,
+  "ext_async": 11,
+  "ext_tokens": 5542,
+  "ext_failed": 2,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 13
+  "remote_prefill": 2
  },
  {
   "seed": 196,
@@ -12745,7 +13328,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 8
+  "remote_prefill": 5
  },
  {
   "seed": 197,
@@ -12762,23 +13345,23 @@
   "steps_arg": 200,
   "ok": true,
   "steps": 200,
-  "admitted": 21,
-  "hits": 4,
-  "hit_tokens": 240,
-  "alloc_fail": 392,
-  "finished": 8,
-  "reads": 124944,
-  "preempted": 11,
+  "admitted": 122,
+  "hits": 96,
+  "hit_tokens": 6208,
+  "alloc_fail": 180,
+  "finished": 6,
+  "reads": 232468,
+  "preempted": 115,
   "accepted": 0,
   "rejected": 0,
-  "ext_sync": 0,
-  "ext_async": 3,
-  "ext_tokens": 90,
+  "ext_sync": 13,
+  "ext_async": 2,
+  "ext_tokens": 355,
   "ext_failed": 0,
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 24
+  "remote_prefill": 0
  },
  {
   "seed": 198,
@@ -12866,7 +13449,7 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 7
+  "remote_prefill": 2
  },
  {
   "seed": 199,
@@ -12948,6 +13531,6 @@
   "ext_partial_tail": 0,
   "reprefills": 0,
   "deferred": 0,
-  "remote_prefill": 4
+  "remote_prefill": 3
  }
 ]
