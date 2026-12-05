@@ -1,4 +1,6 @@
-"""Minimal reproduction: a full-prompt async KV load leaves the recomputed last token's window unbacked.
+"""Minimal reproduction of vLLM #65550 at the KV cache manager.
+
+A full-prompt async KV load leaves the recomputed last token's window unbacked.
 
 Sequence, as the scheduler drives it on a P/D decode instance (NIXL do_remote_prefill):
 1. get_num_new_matched_tokens returns the whole prompt L, load_kv_async=True.
@@ -10,8 +12,10 @@ Sequence, as the scheduler drives it on a P/D decode instance (NIXL do_remote_pr
    Position L - window was already freed in step 2, so its block-table entry is the null block.
 
 The control path (plain local prefill of the same prompt) keeps that block.
-Steps 1 and 3 are driven by hand here, so this checks the KV cache manager, not the scheduler.
-Exit 1 when the defect is present, 0 when it is not, 2 when the control path is itself broken.
+Steps 1 and 3 are driven by hand here, so this checks the KV cache manager, not the scheduler or a connector.
+The upstream fix (#65584) makes connectors stop the transfer short of the last token, so they no longer
+produce this input; the manager itself still accepts it, and this script keeps exiting 1 after that fix.
+Exit 1 when the manager reads the null block here, 0 when it does not, 2 when the control path is itself broken.
 Run from a vLLM checkout with PYTHONPATH pointing at it.
 """
 
@@ -54,14 +58,18 @@ def external_full_prompt_load() -> list[int]:
     manager = build()
     req = make_request("pd", list(range(L)), BLOCK, sha256)
     blocks, num_hit, _ = manager.get_computed_blocks(req)
-    assert num_hit == 0
-    assert manager.allocate_slots(req, 0, num_hit, blocks,
-                                  num_external_computed_tokens=L, delay_cache_blocks=True) is not None
+    if num_hit != 0:
+        raise SystemExit("unexpected local cache hit")
+    # Calls with side effects stay out of assert, which python -O removes.
+    allocated = manager.allocate_slots(req, 0, num_hit, blocks, num_external_computed_tokens=L, delay_cache_blocks=True)
+    if allocated is None:
+        raise SystemExit("allocation failed")
     req.num_computed_tokens = L
     # Scheduler._update_waiting_for_remote_kv after a successful load.
     manager.cache_blocks(req, req.num_computed_tokens)
     req.num_computed_tokens = L - 1
-    assert manager.allocate_slots(req, 1) is not None
+    if manager.allocate_slots(req, 1) is None:
+        raise SystemExit("allocation failed")
     return unbacked_reads(manager, req)
 
 
@@ -69,9 +77,11 @@ def local_prefill() -> list[int]:
     manager = build()
     req = make_request("local", list(range(L)), BLOCK, sha256)
     blocks, num_hit, _ = manager.get_computed_blocks(req)
-    assert manager.allocate_slots(req, L - 1, num_hit, blocks) is not None
+    if manager.allocate_slots(req, L - 1, num_hit, blocks) is None:
+        raise SystemExit("allocation failed")
     req.num_computed_tokens = L - 1
-    assert manager.allocate_slots(req, 1) is not None
+    if manager.allocate_slots(req, 1) is None:
+        raise SystemExit("allocation failed")
     return unbacked_reads(manager, req)
 
 
