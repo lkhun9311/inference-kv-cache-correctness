@@ -87,17 +87,35 @@ def apply_mutation(name: str | None) -> None:
         def early_keep(self, n):
             return orig(self, n) + self.block_size if orig(self, n) > 0 else 0
 
+        released: dict = {}
+
         def free_keep(self, request_id, first_block, last_block):
             blocks = self.req_to_blocks.get(request_id)
             if not blocks or first_block >= last_block:
                 return
-            freed = [b for b in blocks[first_block:min(last_block, len(blocks))]
-                     if b != self._null_block and b.ref_cnt > 0]
+            # Release each table entry once, so only this request's own reference is dropped.
+            done = released.setdefault((id(self), request_id), set())
+            freed = []
+            for i in range(first_block, min(last_block, len(blocks))):
+                if blocks[i] != self._null_block and i not in done:
+                    done.add(i)
+                    freed.append(blocks[i])
             if freed:
                 self.block_pool.free_blocks(freed)
 
+        orig_free = m.SlidingWindowManager.free
+
+        def free(self, request_id):
+            # Null the entries already released so the final free does not drop them a second time.
+            blocks = self.req_to_blocks.get(request_id)
+            for i in released.pop((id(self), request_id), ()):
+                if blocks is not None and i < len(blocks):
+                    blocks[i] = self._null_block
+            return orig_free(self, request_id)
+
         m.SlidingWindowManager.get_num_skipped_tokens = early_keep
         m.SlidingWindowManager._remove_blocks_in_range = free_keep
+        m.SlidingWindowManager.free = free
     elif name == "group_alias":
         # Give the second SWA group the first SWA group's blocks.
         from vllm.v1.core import kv_cache_manager as km
@@ -150,6 +168,7 @@ def check_mutation_targets() -> None:
 
     for owner, name in [(m.SlidingWindowManager, "get_num_skipped_tokens"),
                         (m.SlidingWindowManager, "_remove_blocks_in_range"),
+                        (m.SlidingWindowManager, "free"),
                         (m.SlidingWindowManager, "sliding_window_reach"),
                         (m.SlidingWindowManager, "find_longest_cache_hit"),
                         (km.KVCacheManager, "get_blocks"),
@@ -275,20 +294,27 @@ def run(sim: Sim, steps: int) -> dict:
                 check(g, table, toks, pos, req, f"re-prefill start={start} m={m}")
         stats["reprefills"] += 1
 
-    def load_external(req, lo: int, hi: int) -> None:
-        """The connector writes KV for [lo, hi) into every backed block; it skips null blocks."""
-        toks = list(req.all_token_ids)
+    def load_targets(req, lo: int, hi: int) -> list:
+        """The blocks a connector writes [lo, hi) into, fixed when the transfer starts; null blocks are skipped."""
+        out = []
         for g, table in enumerate(manager.get_blocks(req.request_id).blocks):
             for pos in range(lo, hi):
                 blk = table[pos // group_bs[g]]
                 if not blk.is_null:
-                    sim.shadow[(blk.block_id, pos % group_bs[g])] = (g, token_identity(toks, pos))
+                    out.append((g, pos, blk))
+        return out
+
+    def load_external(req, targets: list) -> None:
+        # Write to the blocks captured at the start, as NIXL does, even if the table changed since.
+        toks = list(req.all_token_ids)
+        for g, pos, blk in targets:
+            held(g, blk, req, pos, "external load into")
+            sim.shadow[(blk.block_id, pos % group_bs[g])] = (g, token_identity(toks, pos))
 
     def external_match(req, local: int) -> int:
         toks = tuple(req.all_token_ids)
         if sim.full_load and req.num_tokens == req.num_prompt_tokens and rng.random() < 0.5:
             # P/D decode instance (NIXL/Mooncake do_remote_prefill): the prefill instance holds the whole prompt.
-            stats["remote_prefill"] += 1
             return max(0, req.num_prompt_tokens - local)
         best = 0
         for seq in store:
@@ -330,6 +356,7 @@ def run(sim: Sim, steps: int) -> dict:
                 return False
             sim.log.append(("resume", req.request_id, req.num_computed_tokens, n))
             compute(req, n)
+            st["cached"] = min(sim.extra, n)
             running[req.request_id] = st
             return True
         computed, num_hit, req.shared_prefix_boundary = manager.get_computed_blocks(req)
@@ -384,19 +411,20 @@ def run(sim: Sim, steps: int) -> dict:
         req.num_computed_tokens = num_computed
         sim.log.append(("admit", req.request_id, req.num_tokens, num_hit, ext, is_async, n))
         if is_async:
-            st["load"] = (num_hit, num_computed, rng.randrange(1, 4))
+            st["load"] = (load_targets(req, num_hit, num_computed), num_computed, rng.randrange(1, 4))
             loading[req.request_id] = st
             return True
         if ext:
-            load_external(req, num_hit, num_computed)
+            load_external(req, load_targets(req, num_hit, num_computed))
         compute(req, n)
+        st["cached"] = min(sim.extra, n)
         running[req.request_id] = st
         return True
 
     def finish_load(st) -> None:
         # Scheduler._update_waiting_for_remote_kv after the transfer ends.
         req = st["req"]
-        lo, hi, _ = st.pop("load")
+        targets, hi, _ = st.pop("load")
         if rng.random() < sim.load_fail_p:
             # Several KV cache groups fail closed: recompute everything.
             stats["ext_failed"] += 1
@@ -404,9 +432,11 @@ def run(sim: Sim, steps: int) -> dict:
             manager.free(req)
             sim.log.append(("load_failed", req.request_id))
         else:
-            load_external(req, lo, hi)
+            load_external(req, targets)
             manager.cache_blocks(req, req.num_computed_tokens)
             if req.num_computed_tokens == req.num_tokens:
+                # A completed full-prompt load: rewind so the last prompt token is recomputed.
+                stats["remote_prefill"] += 1
                 req.num_computed_tokens = req.num_tokens - 1
             sim.log.append(("loaded", req.request_id, req.num_computed_tokens))
         waiting.insert(0, st)
@@ -415,12 +445,12 @@ def run(sim: Sim, steps: int) -> dict:
         stats["steps"] += 1
         for rid in list(loading):
             st = loading[rid]
-            lo, hi, left = st["load"]
+            targets, hi, left = st["load"]
             if left <= 1:
                 del loading[rid]
                 finish_load(st)
             else:
-                st["load"] = (lo, hi, left - 1)
+                st["load"] = (targets, hi, left - 1)
         busy = len(running) + len(loading)
         if waiting and busy < 4:
             st = waiting[0]
@@ -438,6 +468,8 @@ def run(sim: Sim, steps: int) -> dict:
                 # The scheduler keeps it waiting and retries; it does not drop it.
                 waiting.append(st)
         for rid in list(running):
+            if rid not in running:
+                continue  # preempted earlier in this step to make room
             st = running[rid]
             req = st["req"]
             if rng.random() < sim.preempt_p:
@@ -474,14 +506,25 @@ def run(sim: Sim, steps: int) -> dict:
             drafts = []
             decoding = (req.num_computed_tokens >= req.num_prompt_tokens
                         and req.num_tokens - req.num_computed_tokens == 1 and n == 1)
-            if decoding and sim.spec_k:
-                drafts = [rng.randrange(50) for _ in range(sim.spec_k)]
+            # Accepted drafts plus the bonus token must fit in the output budget, as stop checks trim them.
+            k = min(sim.spec_k, st["out_left"] - 1)
+            if decoding and k > 0:
+                drafts = [rng.randrange(50) for _ in range(k)]
                 if req.num_tokens + len(drafts) >= sim.max_len - 2:
                     drafts = []
             req.spec_token_ids = list(drafts)
             if manager.allocate_slots(req, n + len(drafts), num_lookahead_tokens=sim.lookahead) is None:
                 stats["alloc_fail"] += 1
                 req.spec_token_ids = []
+                # Scheduler (FCFS): preempt the newest running request to make room.
+                victim_id = next(reversed(running))
+                victim = running.pop(victim_id)
+                save_external(victim["req"])
+                manager.free(victim["req"])
+                victim["req"].num_computed_tokens = 0
+                waiting.append(victim)
+                stats["preempted"] += 1
+                sim.log.append(("preempt_for_space", victim_id))
                 continue
             start = req.num_computed_tokens
             sim.log.append(("step", rid, start, n, len(drafts)))
@@ -499,8 +542,12 @@ def run(sim: Sim, steps: int) -> dict:
                 req.append_output_token_ids(rng.randrange(50))
                 # Accepted drafts and the bonus token count against the output budget.
                 st["out_left"] -= accepted + 1
-                if sim.extra and rejected > 1:
-                    reprefill(req, start, min(rejected - 1, sim.extra))
+                # The drafter can re-prefill only the inputs it cached from the previous query.
+                if sim.extra and rejected > 1 and st.get("cached", 0):
+                    reprefill(req, start, min(rejected - 1, sim.extra, st["cached"]))
+                st["cached"] = min(sim.extra, n + accepted)
+            else:
+                st["cached"] = min(sim.extra, n)
     return stats
 
 
@@ -522,6 +569,9 @@ def main() -> int:
         p.error("--seeds and --steps must be at least 1")
     if a.full_load and not a.ext:
         p.error("--full-load needs --ext")
+    if a.mutate and (a.seeds < 5 or a.steps < 50):
+        # A mutation needs freed, reused and shared blocks before it can show; tiny runs never get there.
+        p.error("--mutate needs at least 5 seeds and 50 steps")
     if a.mutate == "no_retain" and not a.mtp:
         p.error("--mutate no_retain needs --mtp")
     if a.mutate == "ext_early_cache" and not a.ext:
