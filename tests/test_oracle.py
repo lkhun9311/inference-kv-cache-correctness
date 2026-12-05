@@ -1,6 +1,7 @@
 """Check the fuzzer against a vLLM checkout named by VLLM_SRC.
 
-The clean runs must pass, every injected defect must fail, and the known defect must still reproduce.
+The clean runs must pass and reach the feature they turn on, every injected defect must fail,
+and the known defect must still reproduce.
 A missing VLLM_SRC is an error, not a skip, so a run without vLLM cannot look like a pass.
 """
 
@@ -13,54 +14,96 @@ from pathlib import Path
 import pytest
 
 HERE = Path(__file__).resolve().parent.parent / "swa-block-lifetime"
-VLLM_SRC = os.environ.get("VLLM_SRC")
-MUTATIONS = ["early_free", "short_hit", "group_alias", "no_retain", "ext_early_cache"]
+
+
+def vllm_src() -> Path:
+    src = os.environ.get("VLLM_SRC")
+    if not src:
+        pytest.fail("set VLLM_SRC to a vLLM checkout")
+    return Path(src).resolve()
 
 
 def run(script: str, *args: str) -> subprocess.CompletedProcess:
-    if not VLLM_SRC:
-        pytest.fail("set VLLM_SRC to a vLLM checkout")
-    env = {**os.environ, "PYTHONPATH": VLLM_SRC, "PYTHONDONTWRITEBYTECODE": "1"}
+    src = vllm_src()
+    env = {**os.environ, "PYTHONPATH": str(src), "PYTHONDONTWRITEBYTECODE": "1"}
     return subprocess.run([sys.executable, str(HERE / script), *args],
-                          cwd=VLLM_SRC, env=env, capture_output=True, text=True, timeout=900)
+                          cwd=src, env=env, capture_output=True, text=True, timeout=900)
 
 
 def summary(proc: subprocess.CompletedProcess) -> dict:
-    return json.loads(proc.stdout.strip().splitlines()[-1])
+    lines = proc.stdout.strip().splitlines()
+    assert lines, f"no summary line (exit {proc.returncode}):\n{proc.stderr[-3000:]}"
+    return json.loads(lines[-1])
 
 
-@pytest.mark.parametrize("flags", [[], ["--spec"], ["--ext"], ["--mtp"], ["--spec", "--ext", "--mtp"]])
-def test_clean_runs_have_no_mismatch(flags):
+# Each mode must reach what it adds, or a clean result says nothing about it.
+CLEAN = {
+    "baseline": ([], ["admitted", "hits", "preempted"]),
+    "spec": (["--spec"], ["accepted", "rejected"]),
+    "ext": (["--ext"], ["ext_sync", "ext_async"]),
+    "mtp": (["--mtp"], ["accepted", "reprefills"]),
+    "spec-ext": (["--spec", "--ext"], ["accepted", "ext_async"]),
+}
+
+
+@pytest.mark.parametrize("mode", CLEAN)
+def test_clean_runs_have_no_mismatch(mode):
+    flags, reached = CLEAN[mode]
     proc = run("fuzz.py", "--seeds", "20", *flags)
-    assert proc.returncode == 0, proc.stderr[-2000:]
     s = summary(proc)
+    assert proc.returncode == 0, proc.stderr[-3000:]
     assert s["failures"] == 0
-    # A run that reads nothing proves nothing.
-    assert s["reads"] > 0 and s["admitted"] > 0
+    assert s["reads"] > 0
+    for counter in reached:
+        assert s[counter] > 0, counter
+
+
+MUTATIONS = {
+    "early_free": [],
+    "dangling_free": [],
+    "short_hit": [],
+    "group_alias": [],
+    "no_retain": ["--mtp"],
+    "ext_early_cache": ["--ext"],
+}
 
 
 @pytest.mark.parametrize("mutation", MUTATIONS)
 def test_injected_defect_is_caught(mutation):
-    # These two only trigger on external loads and on MTP re-prefill.
-    flags = {"ext_early_cache": ["--ext"], "no_retain": ["--mtp"]}.get(mutation, [])
-    proc = run("fuzz.py", "--seeds", "20", "--mutate", mutation, *flags)
-    assert proc.returncode == 1, proc.stderr[-2000:]
-    assert summary(proc)["failures"] > 0
+    proc = run("fuzz.py", "--seeds", "20", "--mutate", mutation, *MUTATIONS[mutation])
+    s = summary(proc)
+    assert proc.returncode == 1, proc.stderr[-3000:]
+    assert s["failures"] > 0
 
 
-def test_full_load_finds_known_defect():
-    proc = run("fuzz.py", "--seeds", "40", "--ext", "--full-load")
+def test_dangling_free_is_caught_by_the_held_block_check():
+    # The freed blocks keep their old KV, so the content check alone would pass most of these reads.
+    proc = run("fuzz.py", "--seeds", "20", "--mutate", "dangling_free")
     assert proc.returncode == 1
-    assert summary(proc)["failures"] > 0
+    assert "free block" in proc.stderr
+
+
+def test_remote_prefill_reads_null_block():
+    proc = run("fuzz.py", "--seeds", "40", "--ext", "--full-load")
+    s = summary(proc)
+    assert proc.returncode == 1
+    assert s["remote_prefill"] > 0
+    assert "null block" in proc.stderr
 
 
 def test_minimal_repro_reports_defect():
     proc = run("repro_pd_full_prompt_load.py")
-    assert proc.returncode == 1, proc.stdout + proc.stderr[-2000:]
+    assert proc.returncode == 1, proc.stdout + proc.stderr[-3000:]
     assert "local prefill: unbacked reads []" in proc.stdout
 
 
-def test_flag_without_base_feature_is_rejected():
-    proc = run("fuzz.py", "--seeds", "1", "--full-load")
-    assert proc.returncode == 2
-    assert "--full-load needs --ext" in proc.stderr
+@pytest.mark.parametrize("args", [
+    ["--seeds", "1", "--full-load"],
+    ["--seeds", "1", "--mutate", "no_retain"],
+    ["--seeds", "1", "--mutate", "ext_early_cache"],
+    ["--seeds", "0"],
+    ["--seeds", "1", "--steps", "0"],
+])
+def test_empty_or_unreachable_runs_are_rejected(args):
+    proc = run("fuzz.py", *args)
+    assert proc.returncode == 2, proc.stderr[-3000:]
