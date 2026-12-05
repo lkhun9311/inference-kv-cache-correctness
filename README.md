@@ -20,17 +20,18 @@ The checks drive the engine's real manager code on CPU, with no GPU and no model
 
 | Finding | Status |
 |---|---|
-| After a full-prompt async KV load, the rewound last prompt token reads the null block in a sliding-window group | Known upstream as [vllm#65550](https://github.com/vllm-project/vllm/issues/65550), found again independently: 119 of 200 `--full-load` seeds at vLLM `77b6d4ea22`. Reduced to [`repro_pd_full_prompt_load.py`](swa-block-lifetime/repro_pd_full_prompt_load.py). The fix PR [vllm#65584](https://github.com/vllm-project/vllm/pull/65584) works at the connector; a [review with a test](https://github.com/vllm-project/vllm/pull/65584#issuecomment-6972041093) found a start-up crash and a missed path in it, and the author adopted both |
+| After a full-prompt async KV load, the rewound last prompt token reads the null block in a sliding-window group | Known upstream as [vllm#65550](https://github.com/vllm-project/vllm/issues/65550), found again independently: 130 of 200 `--full-load` seeds at vLLM `77b6d4ea22`. Reduced to [`repro_pd_full_prompt_load.py`](swa-block-lifetime/repro_pd_full_prompt_load.py). The fix PR [vllm#65584](https://github.com/vllm-project/vllm/pull/65584) works at the connector; a [review with a test](https://github.com/vllm-project/vllm/pull/65584#issuecomment-6972041093) found a start-up crash and a missed path in it, and the author adopted both |
 
 ## Running the checks
 
 ```bash
 git clone https://github.com/vllm-project/vllm
+git -C vllm checkout 77b6d4ea221378f0c5e7e10ea70360bb25aaa6fc   # the commit CI and the results use
 pip install "torch==2.14.0+cpu" --index-url https://download.pytorch.org/whl/cpu
 pip install -r vllm/requirements/common.txt pytest
 VLLM_SRC=vllm pytest -q tests
 ```
 
 The tests take about three minutes on four cores.
-They check that each clean mode passes and reaches the feature it turns on, that each of six injected defects is caught, that the known defect still reproduces, and that flag combinations which cannot exercise anything are rejected.
+They check that each clean mode passes and reaches the feature it turns on, that each of six injected defects is caught (one of them, in most seeds, first by the held-block check), that the known defect still reproduces, and that flag combinations which cannot exercise anything are rejected.
 CI runs them against vLLM `77b6d4ea22` and, without failing the build, against vLLM main.

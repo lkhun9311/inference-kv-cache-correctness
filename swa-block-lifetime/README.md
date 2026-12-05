@@ -25,14 +25,15 @@ Flags add features on top of that:
 | Flag | Adds |
 |---|---|
 | (none) | prefix caching, chunked prefill, preemption |
-| `--spec` | speculative decoding; half the seeds use an EAGLE-style drafter (lookahead slots `k`, hash lookahead 1) |
+| `--spec` | speculative decoding with `k` of 0, 1 or 3; half the seeds with `k > 0` use an EAGLE-style drafter (lookahead slots `k`, hash lookahead 1), 212 of 600 in the published run |
 | `--mtp` | multi-module MTP: prefill lookahead and hash lookahead `k`, `extra_retained_tokens = k - 1`, re-prefill of rejected positions |
 | `--ext` | KV connector loads, sync and async, including failed loads |
 | `--full-load` | with `--ext`, P/D remote prefill: the decode instance loads the whole prompt asynchronously |
 | `--mutate X` | injects a known defect, to prove the oracle catches it |
 
 The lookahead values follow vLLM's speculator configs (`EagleSpeculatorConfig`, `MultiModuleMTPSpeculatorConfig`).
-The simulated scheduler follows `Scheduler` where it matters for the manager: it defers a request when `_reserve_prefill_lookahead` leaves no tokens, reserves `num_lookahead_tokens` on every allocation except while an async load is pending, keeps a request waiting when admission fails, sets `shared_prefix_boundary` from the cache lookup, and rewinds the last prompt token after a full-prompt load.
+The simulated scheduler follows `Scheduler` where it matters for the manager: it defers a request when `_reserve_prefill_lookahead` leaves no tokens, reserves `num_lookahead_tokens` on every allocation except while an async load is pending, preempts the newest running request when an allocation fails, keeps a request waiting when admission fails, sets `shared_prefix_boundary` from the cache lookup, trims accepted drafts to the output budget, and rewinds the last prompt token after a full-prompt load.
+An async load writes into the blocks it was given when it started, as NIXL does, and MTP re-prefills at most the inputs the drafter cached from its previous query.
 
 ## Running it
 
@@ -43,25 +44,26 @@ python /path/to/swa-block-lifetime/fuzz.py --seeds 600 --ext --out ext.json
 python /path/to/swa-block-lifetime/fuzz.py --seeds 20 --mutate dangling_free   # must report mismatches
 ```
 
-The process exits 1 when any seed mismatches, and 2 for a combination that cannot exercise what it asks for (for example `--full-load` without `--ext`).
+The process exits 1 when any seed mismatches, and 2 for a combination that cannot exercise what it asks for (for example `--full-load` without `--ext`, or a mutation with fewer than 5 seeds or 50 steps).
 
 ## Results at `77b6d4ea22`
 
 | Run (`results/`) | Seeds | Mismatching seeds | Reached |
 |---|---:|---:|---|
-| `baseline` | 1,000 | 0 | 284M slot reads |
-| `spec` | 600 | 0 | 110K accepted drafts |
-| `mtp` | 600 | 0 | 68K re-prefills, 10K deferred chunks |
-| `ext` | 600 | 0 | 5,505 async loads |
-| `spec-ext` | 300 | 0 | 3,033 async loads, 54K accepted drafts |
-| `full-load` | 200 | 119 | 2,962 remote prefills |
+| `baseline` | 1,000 | 0 | 323M slot reads, 44K finished requests, 27K preemptions |
+| `spec` | 600 | 0 | 95K accepted drafts |
+| `mtp` | 600 | 0 | 57K re-prefills, 7K deferred chunks |
+| `ext` | 600 | 0 | 6,734 async loads |
+| `spec-ext` | 300 | 0 | 3,626 async loads, 46K accepted drafts |
+| `mtp-ext` | 300 | 0 | 4,258 async loads, 29K re-prefills |
+| `full-load` | 200 | 130 | 711 completed remote prefills |
 
 Six injected defects make runs fail: `early_free`, `dangling_free`, `short_hit`, `group_alias`, `no_retain` (with `--mtp`) and `ext_early_cache` (with `--ext`).
-`dangling_free` frees blocks early but leaves them in the block table, so their old KV often survives; in 17 of 20 seeds the held-block check is the first to fire.
+`dangling_free` frees blocks early but leaves them in the block table, so their old KV often survives; in 16 of 20 seeds the held-block check is the first to fire.
 
 ## The `full-load` failures
 
-All 119 are reads of the null block in a sliding-window group, by the last prompt token after a full-prompt load.
+All 130 have the same shape: the request that just finished a full-prompt load is rewound to its last prompt token, and that token reads the null block at the first position of its window in a sliding-window group.
 The decode instance loads all `L` prompt tokens; the manager drops the window's head; the scheduler then rewinds to `L - 1` so the last token can be recomputed, and that token's window reaches one slot further back than the manager kept.
 This is vLLM issue [#65550](https://github.com/vllm-project/vllm/issues/65550), found again independently.
 
@@ -81,5 +83,5 @@ A [review with both findings and a test](https://github.com/vllm-project/vllm/pu
 ## History
 
 The first version ran against an older local vLLM commit and pinned flags vLLM has since removed (EAGLE block drop, disabled lookahead hashes).
-A review of this repository on 2026-12-05 found harness defects that could hide or invent failures: no held-block check, speculative decoding that ignored the output budget, rejected admissions that dropped the request, and full-load runs that transferred generated output.
+Two reviews of this repository on 2026-12-05 found harness defects that could hide or invent failures: no held-block check, speculative decoding that ran past the output budget, rejected admissions that dropped the request, no preemption under allocation pressure, async loads that wrote into whatever the table held when they finished, MTP re-prefill past what the drafter cached, and full-load runs that transferred generated output.
 Those results were removed; the table above is from the fixed harness.
