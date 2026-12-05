@@ -7,6 +7,7 @@ A missing VLLM_SRC is an error, not a skip, so a run without vLLM cannot look li
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -43,6 +44,7 @@ CLEAN = {
     "ext": (["--ext"], ["ext_sync", "ext_async"]),
     "mtp": (["--mtp"], ["accepted", "reprefills"]),
     "spec-ext": (["--spec", "--ext"], ["accepted", "ext_async"]),
+    "mtp-ext": (["--mtp", "--ext"], ["reprefills", "ext_async"]),
 }
 
 
@@ -83,12 +85,25 @@ def test_dangling_free_is_caught_by_the_held_block_check():
     assert "free block" in proc.stderr
 
 
-def test_remote_prefill_reads_null_block():
-    proc = run("fuzz.py", "--seeds", "40", "--ext", "--full-load")
-    s = summary(proc)
-    assert proc.returncode == 1
-    assert s["remote_prefill"] > 0
-    assert "null block" in proc.stderr
+def test_remote_prefill_reads_null_block(tmp_path):
+    out = tmp_path / "full-load.json"
+    proc = run("fuzz.py", "--seeds", "40", "--ext", "--full-load", "--out", str(out))
+    assert proc.returncode == 1, proc.stderr[-3000:]
+    rows = json.loads(out.read_text())
+    matched = 0
+    for row in rows:
+        if row["ok"]:
+            continue
+        m = re.search(r"read of reads=(\d+) .*null block g=(\d) req=(\S+) pos=(\d+)", row["error"])
+        if not m:
+            continue
+        reads, group, rid, pos = int(m[1]), int(m[2]), m[3], int(m[4])
+        # The same request finished a full-prompt load and was rewound, and its last prompt token
+        # read the first position of its window in a sliding-window group.
+        loaded = [e for e in row["tail"] if e[0] == "loaded" and e[1] == rid]
+        if group in (1, 2) and loaded and loaded[-1][2] == pos and reads == pos - row["window"] + 1:
+            matched += 1
+    assert matched > 0
 
 
 def test_minimal_repro_reports_defect():
@@ -99,11 +114,13 @@ def test_minimal_repro_reports_defect():
 
 @pytest.mark.parametrize("args", [
     ["--seeds", "1", "--full-load"],
-    ["--seeds", "1", "--mutate", "no_retain"],
-    ["--seeds", "1", "--mutate", "ext_early_cache"],
+    ["--seeds", "5", "--mutate", "no_retain"],
+    ["--seeds", "5", "--mutate", "ext_early_cache"],
+    ["--seeds", "1", "--steps", "1", "--mutate", "short_hit"],
     ["--seeds", "0"],
     ["--seeds", "1", "--steps", "0"],
 ])
 def test_empty_or_unreachable_runs_are_rejected(args):
     proc = run("fuzz.py", *args)
     assert proc.returncode == 2, proc.stderr[-3000:]
+    assert "error:" in proc.stderr
