@@ -36,7 +36,8 @@ jobs:
       fail-fast: false
       matrix:
         # The pinned commit is the one the results in this repository were last checked on.
-        # main shows when vLLM changes something the fuzzer patches or the known defect gets fixed.
+        # main shows when vLLM changes something the fuzzer patches or the manager stops accepting the defect input.
+        # It cannot show the connector-side fix (#65584): these tests supply the full-prompt load themselves.
         vllm: [77b6d4ea221378f0c5e7e10ea70360bb25aaa6fc, main]
     continue-on-error: ${{ matrix.vllm == 'main' }}
     steps:
