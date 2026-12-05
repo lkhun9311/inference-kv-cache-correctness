@@ -34,6 +34,12 @@ WINDOW = 128
 L = WINDOW - 1 + BLOCK
 
 
+def invalid(why: str) -> int:
+    # Exit 1 means the bad read was seen; a setup failure must not look like that.
+    print(f"setup failed: {why}; result is invalid")
+    return 2
+
+
 def build():
     spec = dict(block_size=BLOCK, num_kv_heads=1, head_size=1, dtype=torch.float32)
     config = KVCacheConfig(
@@ -59,17 +65,17 @@ def external_full_prompt_load() -> list[int]:
     req = make_request("pd", list(range(L)), BLOCK, sha256)
     blocks, num_hit, _ = manager.get_computed_blocks(req)
     if num_hit != 0:
-        raise SystemExit("unexpected local cache hit")
+        sys.exit(invalid("unexpected local cache hit"))
     # Calls with side effects stay out of assert, which python -O removes.
     allocated = manager.allocate_slots(req, 0, num_hit, blocks, num_external_computed_tokens=L, delay_cache_blocks=True)
     if allocated is None:
-        raise SystemExit("allocation failed")
+        sys.exit(invalid("allocation failed"))
     req.num_computed_tokens = L
     # Scheduler._update_waiting_for_remote_kv after a successful load.
     manager.cache_blocks(req, req.num_computed_tokens)
     req.num_computed_tokens = L - 1
     if manager.allocate_slots(req, 1) is None:
-        raise SystemExit("allocation failed")
+        sys.exit(invalid("allocation failed"))
     return unbacked_reads(manager, req)
 
 
@@ -78,10 +84,10 @@ def local_prefill() -> list[int]:
     req = make_request("local", list(range(L)), BLOCK, sha256)
     blocks, num_hit, _ = manager.get_computed_blocks(req)
     if manager.allocate_slots(req, L - 1, num_hit, blocks) is None:
-        raise SystemExit("allocation failed")
+        sys.exit(invalid("allocation failed"))
     req.num_computed_tokens = L - 1
     if manager.allocate_slots(req, 1) is None:
-        raise SystemExit("allocation failed")
+        sys.exit(invalid("allocation failed"))
     return unbacked_reads(manager, req)
 
 
