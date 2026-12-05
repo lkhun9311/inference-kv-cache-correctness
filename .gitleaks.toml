@@ -1,0 +1,3 @@
+# gitleaks with the default rules; no allowances yet.
+[extend]
+useDefault = true

@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    # Weekly against vLLM main as well, so drift in the patched internals shows up.
+    - cron: "41 2 * * 2"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  lint:
+    permissions:
+      contents: read
+    name: ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.17.6
+      - run: ruff check .
+
+  oracle:
+    permissions:
+      contents: read
+    name: oracle against vLLM ${{ matrix.vllm }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The pinned commit is the one the results in this repository were last checked on.
+        # main shows when vLLM changes something the fuzzer patches or the known defect gets fixed.
+        vllm: [7e29ac807a0cf3823f7149478c0d6aff35ba5b2f, main]
+    continue-on-error: ${{ matrix.vllm == 'main' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: vllm-project/vllm
+          ref: ${{ matrix.vllm }}
+          path: vllm-src
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # Python only: the KV cache manager needs no compiled kernels.
+      - run: |
+          torch=$(grep -oE '^torch==[0-9.]+' vllm-src/requirements/cpu.txt | head -1)
+          pip install "${torch}+cpu" --index-url https://download.pytorch.org/whl/cpu
+          pip install -r vllm-src/requirements/common.txt pytest
+      - run: pytest -q -p no:cacheprovider tests
+        env:
+          VLLM_SRC: ${{ github.workspace }}/vllm-src

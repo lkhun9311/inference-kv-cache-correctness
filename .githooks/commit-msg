@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Reject commit messages that break this repository's conventions:
+# "type: subject" with no parenthesised scope, one line, and no attribution trailers.
+set -euo pipefail
+
+msg_file="$1"
+subject=$(head -n1 "$msg_file")
+fail=0
+
+if grep -qiE '^(Co-Authored-By|Signed-off-by|Claude-Session):' "$msg_file" || grep -qi 'Generated with' "$msg_file"; then
+	echo "commit-msg: no attribution or sign-off trailers in this repository." >&2
+	fail=1
+fi
+
+if ! [[ "$subject" =~ ^(feat|fix|test|docs|style|chore|refactor):\ [^[:upper:]] ]]; then
+	echo "commit-msg: subject must be 'type: lowercase subject' with no scope." >&2
+	echo "            got: $subject" >&2
+	fail=1
+fi
+
+if [[ $(grep -cv '^\s*\(#.*\)\?$' "$msg_file") -gt 1 ]]; then
+	echo "commit-msg: one subject line, no body." >&2
+	fail=1
+fi
+
+exit "$fail"
