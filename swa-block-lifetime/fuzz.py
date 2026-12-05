@@ -4,10 +4,12 @@ The oracle does not reuse vLLM's allocation logic.
 It records, for every physical slot, which token's KV was last written there.
 Every simulated forward step then checks that each slot the step reads holds
 this request's KV for that position.
-A freed block still read, two requests writing one block, or a prefix-cache hit
-on wrong content all show up as a read mismatch.
+It also checks that every block a step reads or writes is held (ref_cnt > 0).
+A read of a freed or null block, a block overwritten with other content,
+or a prefix-cache hit on wrong content all show up as a mismatch.
+Two requests that share a prefix legitimately share KV, so they are not flagged.
 
-Run from the vLLM worktree with PYTHONPATH pointing at it.
+Run from a vLLM checkout with PYTHONPATH pointing at it.
 """
 
 import argparse
@@ -35,15 +37,18 @@ class Sim:
     full_block_size: int = 0
     preempt_p: float = 0.02
     spec_k: int = 0
-    use_eagle: bool = False
+    drafter: str = "none"  # "none" (drafts without KV), "eagle", or "mtp" (multi-module)
+    lookahead: int = 0  # num_lookahead_tokens: slots the drafter writes past the query
+    prefill_lookahead: int = 0  # num_prefill_lookahead_tokens
     extra: int = 0  # extra_retained_tokens; multi-module MTP re-prefills up to this many tokens
     ext_p: float = 0.0  # chance that admission consults the external KV store
     async_p: float = 0.5  # chance that an external load is asynchronous
     load_fail_p: float = 0.1
-    hash_lookahead: int = 0  # num_hash_lookahead_tokens: MTP without the trailing-block drop
+    hash_lookahead: int = 0  # num_hash_lookahead_tokens
     full_load: bool = False  # let an async load cover the whole prompt (vLLM #65550)
     shadow: dict = field(default_factory=dict)  # (block_id, slot) -> token identity
     log: list = field(default_factory=list)
+    stats: dict = field(default_factory=dict)
 
 
 class Mismatch(Exception):
@@ -74,6 +79,25 @@ def apply_mutation(name: str | None) -> None:
             return orig(self, n) + self.block_size if orig(self, n) > 0 else 0
 
         m.SlidingWindowManager.get_num_skipped_tokens = early
+    elif name == "dangling_free":
+        # Free sliding-window blocks one block too early but leave them in the block table.
+        # Their old KV often survives, so only the held-block check can see the read.
+        orig = m.SlidingWindowManager.get_num_skipped_tokens
+
+        def early_keep(self, n):
+            return orig(self, n) + self.block_size if orig(self, n) > 0 else 0
+
+        def free_keep(self, request_id, first_block, last_block):
+            blocks = self.req_to_blocks.get(request_id)
+            if not blocks or first_block >= last_block:
+                return
+            freed = [b for b in blocks[first_block:min(last_block, len(blocks))]
+                     if b != self._null_block and b.ref_cnt > 0]
+            if freed:
+                self.block_pool.free_blocks(freed)
+
+        m.SlidingWindowManager.get_num_skipped_tokens = early_keep
+        m.SlidingWindowManager._remove_blocks_in_range = free_keep
     elif name == "group_alias":
         # Give the second SWA group the first SWA group's blocks.
         from vllm.v1.core import kv_cache_manager as km
@@ -93,14 +117,6 @@ def apply_mutation(name: str | None) -> None:
             return config.params.sliding_window - 1
 
         m.SlidingWindowManager.sliding_window_reach = classmethod(reach)
-        # Newer vLLM reads the instance attribute when it frees blocks, so zero that too.
-        orig_init = m.SlidingWindowManager.__init__
-
-        def init(self, *args, **kw):
-            orig_init(self, *args, **kw)
-            self.extra_retained_tokens = 0
-
-        m.SlidingWindowManager.__init__ = init
     elif name == "ext_early_cache":
         # Cache blocks of an async external load before the load lands.
         from vllm.v1.core import kv_cache_manager as km
@@ -113,15 +129,33 @@ def apply_mutation(name: str | None) -> None:
 
         km.KVCacheManager.allocate_slots = eager
     elif name == "short_hit":
-        # Ask for one fewer contiguous block than the window needs on a cache hit.
-        orig = m.SlidingWindowManager._contiguous_blocks_for_hit.__func__
+        # Look up cache hits as if the window were one block shorter.
+        orig = m.SlidingWindowManager.find_longest_cache_hit.__func__
 
-        def short(cls, window_size, block_size, use_eagle):
-            return max(1, orig(cls, window_size, block_size, use_eagle) - 1)
+        def short(cls, *args, **kw):
+            config = kw["manager_config"]
+            w = config.params.sliding_window
+            kw["manager_config"] = config.replace_params(sliding_window=max(1, w - kw["block_size"]))
+            return orig(cls, *args, **kw)
 
-        m.SlidingWindowManager._contiguous_blocks_for_hit = classmethod(short)
+        m.SlidingWindowManager.find_longest_cache_hit = classmethod(short)
     else:
         raise ValueError(name)
+
+
+def check_mutation_targets() -> None:
+    """Fail loudly if vLLM renamed something a mutation patches, so it cannot silently stop biting."""
+    from vllm.v1.core import kv_cache_manager as km
+    from vllm.v1.core import single_type_kv_cache_manager as m
+
+    for owner, name in [(m.SlidingWindowManager, "get_num_skipped_tokens"),
+                        (m.SlidingWindowManager, "_remove_blocks_in_range"),
+                        (m.SlidingWindowManager, "sliding_window_reach"),
+                        (m.SlidingWindowManager, "find_longest_cache_hit"),
+                        (km.KVCacheManager, "get_blocks"),
+                        (km.KVCacheManager, "allocate_slots")]:
+        if not hasattr(owner, name):
+            raise SystemExit(f"mutation target {owner.__name__}.{name} is gone")
 
 
 def build_manager(sim: Sim):
@@ -161,8 +195,6 @@ def build_manager(sim: Sim):
         enable_caching=True,
         hash_block_size=hash_bs,
         retention_interval=sim.retention,
-        use_eagle=sim.use_eagle,
-        num_prefill_lookahead=sim.extra + 1 if sim.extra else 0,
         num_hash_lookahead_tokens=sim.hash_lookahead,
     )
     return manager, hash_bs, [fb, sb, sb], [False, True, True]
@@ -175,7 +207,6 @@ def run(sim: Sim, steps: int) -> dict:
     manager, hash_bs, group_bs, swa_groups = build_manager(sim)
     unit = max(group_bs)
     sched_bs = unit  # lcm of the group block sizes, which here is the largest one
-    lookahead_p = sim.extra + 1 if sim.extra else 0
 
     prefixes = [
         [rng.randrange(50) for _ in range(rng.randrange(unit, 6 * unit))]
@@ -190,20 +221,24 @@ def run(sim: Sim, steps: int) -> dict:
              "alloc_fail": 0, "finished": 0, "reads": 0, "preempted": 0,
              "accepted": 0, "rejected": 0, "ext_sync": 0, "ext_async": 0,
              "ext_tokens": 0, "ext_failed": 0, "ext_partial_tail": 0,
-             "reprefills": 0}
+             "reprefills": 0, "deferred": 0, "remote_prefill": 0}
+    sim.stats = stats
+
+    def held(g, blk, req, pos, what):
+        if blk.is_null:
+            raise Mismatch(f"{what} null block g={g} req={req.request_id} pos={pos}")
+        if blk.ref_cnt <= 0:
+            raise Mismatch(f"{what} free block g={g} req={req.request_id} pos={pos} block={blk.block_id}")
 
     def write(g, table, toks, pos, req, what):
         blk = table[pos // group_bs[g]]
-        if blk.is_null:
-            raise Mismatch(f"{what} to null block g={g} req={req.request_id} pos={pos}")
+        held(g, blk, req, pos, what + " to")
         sim.shadow[(blk.block_id, pos % group_bs[g])] = (g, token_identity(toks, pos))
 
     def check(g, table, toks, pos, req, ctx):
         for rpos in read_range(swa_groups[g], w, pos):
             blk = table[rpos // group_bs[g]]
-            if blk.is_null:
-                raise Mismatch(f"read of null block g={g} req={req.request_id} "
-                               f"pos={pos} reads={rpos} {ctx}")
+            held(g, blk, req, pos, f"read of reads={rpos} {ctx}:")
             if sim.shadow.get((blk.block_id, rpos % group_bs[g])) != (g, token_identity(toks, rpos)):
                 raise Mismatch(f"stale KV g={g} req={req.request_id} pos={pos} "
                                f"reads={rpos} block={blk.block_id} {ctx}")
@@ -251,6 +286,10 @@ def run(sim: Sim, steps: int) -> dict:
 
     def external_match(req, local: int) -> int:
         toks = tuple(req.all_token_ids)
+        if sim.full_load and req.num_tokens == req.num_prompt_tokens and rng.random() < 0.5:
+            # P/D decode instance (NIXL/Mooncake do_remote_prefill): the prefill instance holds the whole prompt.
+            stats["remote_prefill"] += 1
+            return max(0, req.num_prompt_tokens - local)
         best = 0
         for seq in store:
             k = 0
@@ -271,11 +310,10 @@ def run(sim: Sim, steps: int) -> dict:
             del store[:-12]
 
     def reserve_lookahead(req, c: int, n: int) -> int:
-        # Scheduler._reserve_prefill_lookahead.
-        if lookahead_p:
-            remaining = req.num_tokens - c - n
-            if 0 < remaining < lookahead_p:
-                n -= lookahead_p - remaining
+        # Scheduler._reserve_prefill_lookahead; 0 means the scheduler defers the request this step.
+        remaining = req.num_tokens - c - n
+        if 0 < remaining < sim.prefill_lookahead:
+            n -= sim.prefill_lookahead - remaining
         return max(n, 0)
 
     def admit(st) -> bool:
@@ -285,15 +323,16 @@ def run(sim: Sim, steps: int) -> dict:
             left = req.num_tokens - req.num_computed_tokens
             n = reserve_lookahead(req, req.num_computed_tokens, max(1, min(left, rng.choice([unit, 2 * unit, left]))))
             if n == 0:
-                n = left
-            if manager.allocate_slots(req, n) is None:
+                stats["deferred"] += 1
+                return False
+            if manager.allocate_slots(req, n, num_lookahead_tokens=sim.lookahead) is None:
                 stats["alloc_fail"] += 1
                 return False
             sim.log.append(("resume", req.request_id, req.num_computed_tokens, n))
             compute(req, n)
             running[req.request_id] = st
             return True
-        computed, num_hit, _ = manager.get_computed_blocks(req)
+        computed, num_hit, req.shared_prefix_boundary = manager.get_computed_blocks(req)
         ext, is_async = 0, False
         if sim.ext_p and rng.random() < sim.ext_p:
             tail = num_hit % sched_bs
@@ -304,6 +343,9 @@ def run(sim: Sim, steps: int) -> dict:
                 # A sync load leaves at least one token to compute.
                 # Async loads do too unless full_load reproduces #65550 (NIXL/Mooncake load the whole prompt).
                 ext_tokens = max(0, min(ext_tokens, req.num_tokens - 1 - aligned))
+            else:
+                # P/D connectors transfer prompt tokens only, never generated output.
+                ext_tokens = max(0, min(ext_tokens, req.num_prompt_tokens - aligned))
             if tail and ext_tokens > tail:
                 computed = manager.truncate_computed_blocks(computed, aligned)
                 num_hit = aligned
@@ -320,8 +362,13 @@ def run(sim: Sim, steps: int) -> dict:
             n = 0
         else:
             n = max(1, min(left, rng.choice([unit, 2 * unit, 3 * unit, left])))
-            n = reserve_lookahead(req, num_computed, n) or left
+            n = reserve_lookahead(req, num_computed, n)
+            if n == 0:
+                stats["deferred"] += 1
+                return False
+        # The scheduler reserves no lookahead slots while an async load is pending.
         res = manager.allocate_slots(req, n, num_hit, computed,
+                                     num_lookahead_tokens=0 if is_async else sim.lookahead,
                                      num_external_computed_tokens=ext,
                                      delay_cache_blocks=is_async)
         if res is None:
@@ -386,7 +433,10 @@ def run(sim: Sim, steps: int) -> dict:
             prompt += [rng.randrange(50) for _ in range(rng.randrange(1, 4 * unit))]
             req = make_request(rid, prompt, hash_bs, sha256,
                                num_hash_lookahead_tokens=sim.hash_lookahead)
-            admit({"req": req, "out_left": rng.randrange(1, 3 * unit)})
+            st = {"req": req, "out_left": rng.randrange(1, 3 * unit)}
+            if not admit(st):
+                # The scheduler keeps it waiting and retries; it does not drop it.
+                waiting.append(st)
         for rid in list(running):
             st = running[rid]
             req = st["req"]
@@ -401,19 +451,25 @@ def run(sim: Sim, steps: int) -> dict:
                 sim.log.append(("preempt", rid))
                 continue
             left = req.num_tokens - req.num_computed_tokens
-            if left > 0:
+            in_decode = req.num_computed_tokens >= req.num_prompt_tokens and left <= 1
+            if not in_decode:
                 n = min(left, rng.choice([1, unit - 1 or 1, unit, 2 * unit + 1]))
-                n = reserve_lookahead(req, req.num_computed_tokens, n) or left
+                n = reserve_lookahead(req, req.num_computed_tokens, n)
+                if n == 0:
+                    stats["deferred"] += 1
+                    continue
             else:
-                if st["out_left"] == 0 or rng.random() < 0.03 or req.num_tokens >= sim.max_len - 2:
+                # left == 1 means a token sampled last step (a bonus token) still needs its KV.
+                if st["out_left"] <= 0 or rng.random() < 0.03 or req.num_tokens >= sim.max_len - 2:
                     save_external(req)
                     manager.free(req)
                     del running[rid]
                     stats["finished"] += 1
                     sim.log.append(("free", rid))
                     continue
-                req.append_output_token_ids(rng.randrange(50))
-                st["out_left"] -= 1
+                if left == 0:
+                    req.append_output_token_ids(rng.randrange(50))
+                    st["out_left"] -= 1
                 n = 1
             drafts = []
             decoding = (req.num_computed_tokens >= req.num_prompt_tokens
@@ -423,8 +479,7 @@ def run(sim: Sim, steps: int) -> dict:
                 if req.num_tokens + len(drafts) >= sim.max_len - 2:
                     drafts = []
             req.spec_token_ids = list(drafts)
-            lookahead = sim.spec_k if (sim.use_eagle and drafts) else 0
-            if manager.allocate_slots(req, n + len(drafts), num_lookahead_tokens=lookahead) is None:
+            if manager.allocate_slots(req, n + len(drafts), num_lookahead_tokens=sim.lookahead) is None:
                 stats["alloc_fail"] += 1
                 req.spec_token_ids = []
                 continue
@@ -442,6 +497,8 @@ def run(sim: Sim, steps: int) -> dict:
                 stats["rejected"] += rejected
                 req.spec_token_ids = []
                 req.append_output_token_ids(rng.randrange(50))
+                # Accepted drafts and the bonus token count against the output budget.
+                st["out_left"] -= accepted + 1
                 if sim.extra and rejected > 1:
                     reprefill(req, start, min(rejected - 1, sim.extra))
     return stats
@@ -456,17 +513,20 @@ def main() -> int:
     p.add_argument("--ext", action="store_true", help="add external connector loads, sync and async")
     p.add_argument("--full-load", action="store_true",
                    help="async loads may cover the whole prompt, which reproduces vLLM #65550")
-    p.add_argument("--no-lookahead-hash", action="store_true",
-                   help="MTP with neither block drop nor lookahead hashes (vLLM marks this experimental)")
     p.add_argument("--mtp", action="store_true", help="multi-module MTP: extra_retained_tokens and re-prefill")
-    p.add_argument("--mutate", choices=["early_free", "short_hit", "group_alias", "no_retain",
-                                        "ext_early_cache"], default=None)
+    p.add_argument("--mutate", choices=["early_free", "dangling_free", "short_hit", "group_alias",
+                                        "no_retain", "ext_early_cache"], default=None)
     a = p.parse_args()
-    # Without the base feature these flags change nothing, and a clean run would look like a pass.
+    # Each of these would otherwise run a workload that cannot show what was asked for, and pass.
+    if a.seeds < 1 or a.steps < 1:
+        p.error("--seeds and --steps must be at least 1")
     if a.full_load and not a.ext:
         p.error("--full-load needs --ext")
-    if a.no_lookahead_hash and not a.mtp:
-        p.error("--no-lookahead-hash needs --mtp")
+    if a.mutate == "no_retain" and not a.mtp:
+        p.error("--mutate no_retain needs --mtp")
+    if a.mutate == "ext_early_cache" and not a.ext:
+        p.error("--mutate ext_early_cache needs --ext")
+    check_mutation_targets()
     apply_mutation(a.mutate)
     results = []
     failures = 0
@@ -478,43 +538,41 @@ def main() -> int:
         num_blocks = rng.choice([24, 40, 80, 200])
         retention = rng.choice([None, 0, 0, bs, 2 * bs, 4 * bs])
         spec_k = rng.choice([0, 1, 3]) if a.spec else 0
+        drafter = "eagle" if spec_k and rng.random() < 0.5 else "none"
         if a.mtp:
-            # Multi-module MTP: num_prefill_lookahead = k, extra_retained_tokens = k - 1.
             # vLLM requires scheduler_block_size >= num_speculative_tokens here.
             spec_k = rng.choice([k for k in (2, 3, 4, 6, 8) if k <= max(bs, full_bs)])
-        extra = spec_k - 1 if a.mtp else 0
-        use_eagle = bool(spec_k) and rng.random() < 0.5
+            drafter = "mtp"
         ext_p = rng.choice([0.3, 0.6, 1.0]) if a.ext else 0.0
+        # Lookahead values as vLLM's speculator configs set them (EagleSpeculatorConfig, MultiModuleMTP...).
+        lookahead = spec_k if drafter in ("eagle", "mtp") else 0
+        prefill_lookahead = {"eagle": 1, "mtp": spec_k}.get(drafter, 0)
+        extra = max(0, prefill_lookahead - 1)
         sim = Sim(block_size=bs, window=window, num_blocks=num_blocks, seed=seed,
                   max_len=1024, retention=retention, full_block_size=full_bs,
-                  spec_k=spec_k, use_eagle=use_eagle, extra=extra, ext_p=ext_p,
-                  full_load=a.full_load)
-        if a.mtp and not use_eagle and not a.no_lookahead_hash:
-            # vLLM's default: lookahead hashes prove the boundary, so there is no block drop.
-            sim.hash_lookahead = spec_k
+                  spec_k=spec_k, drafter=drafter, lookahead=lookahead,
+                  prefill_lookahead=prefill_lookahead, extra=extra,
+                  hash_lookahead=prefill_lookahead, ext_p=ext_p, full_load=a.full_load)
         scheduler_bs = max(bs, full_bs)
         if retention:
             retention = retention * scheduler_bs // bs
             sim.retention = retention
+        row = {"seed": seed, "bs": bs, "full_bs": full_bs, "window": window, "spec_k": spec_k,
+               "drafter": drafter, "extra": extra, "ext_p": ext_p, "hash_la": sim.hash_lookahead,
+               "num_blocks": num_blocks, "retention": retention, "steps_arg": a.steps}
         try:
-            stats = run(sim, a.steps)
-            results.append({"seed": seed, "bs": bs, "full_bs": full_bs, "window": window,
-                            "spec_k": spec_k, "eagle": use_eagle, "extra": extra, "ext_p": ext_p, "hash_la": sim.hash_lookahead,
-                            "num_blocks": num_blocks, "retention": retention,
-                            "ok": True, **stats})
+            run(sim, a.steps)
+            results.append({**row, "ok": True, **sim.stats})
         except Mismatch as e:
             failures += 1
-            results.append({"seed": seed, "bs": bs, "full_bs": full_bs, "window": window,
-                            "spec_k": spec_k, "eagle": use_eagle, "extra": extra, "ext_p": ext_p, "hash_la": sim.hash_lookahead,
-                            "num_blocks": num_blocks, "retention": retention,
-                            "ok": False, "error": str(e),
-                            "tail": sim.log[-8:]})
-            print(f"seed {seed} k={spec_k} E={extra} ext={ext_p} eagle={use_eagle} bs={bs} fbs={full_bs} "
+            # Counters up to the mismatch are kept, so a failing run still shows how much it did.
+            results.append({**row, "ok": False, "error": str(e), "tail": sim.log[-8:], **sim.stats})
+            print(f"seed {seed} k={spec_k} drafter={drafter} ext={ext_p} bs={bs} fbs={full_bs} "
                   f"w={window} nb={num_blocks} ret={retention}: {e}", file=sys.stderr)
     total = {k: sum(r.get(k, 0) for r in results)
              for k in ("admitted", "hits", "hit_tokens", "alloc_fail", "finished", "reads", "preempted",
                        "accepted", "rejected", "ext_sync", "ext_async", "ext_tokens", "ext_failed",
-                       "ext_partial_tail", "reprefills")}
+                       "ext_partial_tail", "reprefills", "deferred", "remote_prefill")}
     print(json.dumps({"seeds": a.seeds, "failures": failures, **total}))
     if a.out:
         with open(a.out, "w") as f:
