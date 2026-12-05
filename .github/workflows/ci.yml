@@ -37,7 +37,7 @@ jobs:
       matrix:
         # The pinned commit is the one the results in this repository were last checked on.
         # main shows when vLLM changes something the fuzzer patches or the known defect gets fixed.
-        vllm: [7e29ac807a0cf3823f7149478c0d6aff35ba5b2f, main]
+        vllm: [77b6d4ea221378f0c5e7e10ea70360bb25aaa6fc, main]
     continue-on-error: ${{ matrix.vllm == 'main' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
