@@ -24,6 +24,7 @@ import torch
 from tests.v1.core.utils import EOS_TOKEN_ID
 from vllm.config import (
     CacheConfig,
+    KVTransferConfig,
     ModelConfig,
     SchedulerConfig,
     SpeculativeConfig,
@@ -31,7 +32,12 @@ from vllm.config import (
 )
 from vllm.sampling_params import SamplingParams
 from vllm.utils.hashing import sha256
-from vllm.v1.core.kv_cache_utils import get_request_block_hasher, init_none_hash
+from vllm.v1.core.kv_cache_utils import (
+    get_request_block_hasher,
+    init_none_hash,
+    resolve_cache_hit_alignment_tokens,
+    resolve_kv_cache_block_sizes,
+)
 from vllm.v1.core.sched.scheduler import Scheduler
 from vllm.v1.core.single_type_kv_cache_manager import MambaManager
 from vllm.v1.kv_cache_interface import (
@@ -66,6 +72,9 @@ class Config:
     abort_p: float = 0.02
     multi_turn_p: float = 0.4
     spec_k: int = 0  # num_speculative_tokens
+    offload: bool = False  # OffloadingConnector with a CPU tier
+    drain_first: bool = False  # submit stores before zeroing, as vllm#59410 proposes
+    cpu_bytes: int = 64 * 4096
     reset_p: float = 0.01  # chance per step of reset_prefix_cache(reset_running_requests=True)
 
 
@@ -99,6 +108,10 @@ def make_scheduler(cfg: Config) -> Scheduler:
         block_size=cfg.block_size,
         enable_prefix_caching=True,
         prefix_cache_retention_interval=cfg.retention,
+        # The engine hashes every prefix_match_unit tokens when it is below the block size.
+        prefix_match_unit=(
+            cfg.hash_block_size if cfg.hash_block_size != cfg.block_size else None
+        ),
     )
     vllm_config = VllmConfig(
         scheduler_config=SchedulerConfig(
@@ -111,6 +124,18 @@ def make_scheduler(cfg: Config) -> Scheduler:
         ),
         model_config=model_config,
         cache_config=cache_config,
+        kv_transfer_config=(
+            KVTransferConfig(
+                kv_connector="OffloadingConnector",
+                kv_role="kv_both",
+                kv_connector_extra_config={
+                    "cpu_bytes_to_use": cfg.cpu_bytes,
+                    "offload_prompt_only": False,
+                },
+            )
+            if cfg.offload
+            else None
+        ),
         speculative_config=(
             SpeculativeConfig(
                 model="ngram",
@@ -158,12 +183,23 @@ def make_scheduler(cfg: Config) -> Scheduler:
             ),
         ],
     )
+    # Resolve the block sizes and hit alignment the way EngineCore does,
+    # so the scheduler, the request hasher and the connector agree.
+    sched_bs, hash_bs = resolve_kv_cache_block_sizes(kv_cache_config, vllm_config)
+    assert (sched_bs, hash_bs) == (cfg.block_size, cfg.hash_block_size), (
+        sched_bs,
+        hash_bs,
+    )
+    kv_cache_config.hash_block_size = hash_bs
+    kv_cache_config.cache_hit_alignment_tokens = resolve_cache_hit_alignment_tokens(
+        kv_cache_config, vllm_config, sched_bs, hash_bs
+    )
     return Scheduler(
         vllm_config=vllm_config,
         kv_cache_config=kv_cache_config,
         structured_output_manager=StructuredOutputManager(vllm_config),
-        block_size=cfg.block_size,
-        hash_block_size=cfg.hash_block_size,
+        block_size=sched_bs,
+        hash_block_size=hash_bs,
         collect_stats=True,
     )
 
@@ -193,7 +229,12 @@ def check_write(
 
 
 def apply_output(
-    sched: Scheduler, w: Worker, out, tokens: dict, mutate: str | None = None
+    sched: Scheduler,
+    w: Worker,
+    out,
+    tokens: dict,
+    mutate: str | None = None,
+    conn: "OffloadSim | None" = None,
 ) -> dict:
     """Mirror the V2 model runner's pre-forward work and forward for one step.
 
@@ -231,6 +272,10 @@ def apply_output(
             w.tables[rid].extend(new_ids[g])
         computed[rid] = n_comp
 
+    if conn is not None and conn.drain_first:
+        # The order proposed in vllm#59410: deferred and flushed stores read
+        # their pages before this step zeroes or copies any block.
+        conn.submit_stores(out, w)
     for bid in out.new_block_ids_to_zero or ():
         w.ssm[bid] = ()
         w.conv[bid] = ((), 0)
@@ -274,6 +319,10 @@ def apply_output(
         w.ssm[dst_bid] = ssm
         w.conv[dst_bid] = conv
         w.bump("precopies")
+    if conn is not None and not conn.drain_first:
+        # On main, the connector's pre_forward runs after block zeroing,
+        # copy-on-write and the Mamba pre-copy (vllm#59409).
+        conn.submit_stores(out, w)
 
     ckpts = (out.mamba_prefill_checkpoints or {}).get(g, {})
     retained = frozenset(
@@ -379,6 +428,104 @@ def shift(entry, bias: int):
     return (seq, base + bias)
 
 
+class OffloadSim:
+    """The worker side of vLLM's OffloadingConnector, applied to the shadow.
+
+    The scheduler side is the real connector with the real CPU manager.
+    A store copies the shadow of its source blocks into CPU chunks when it is
+    submitted, at the start of the step after the one that queued it.
+    An async load copies CPU chunks into its destination blocks after the
+    forward.
+    Both complete in the step they are submitted, which hides races between a
+    transfer and later writes but keeps what each transfer carries.
+    """
+
+    def __init__(self, sched: Scheduler, mamba_group: int, drain_first: bool = False):
+        self.drain_first = drain_first
+        cs = sched.connector.connector_scheduler
+        self.group_ids = [gc.group_idx for gc in cs.config.kv_group_configs]
+        self.mamba_group = mamba_group
+        self.cpu: dict[int, tuple] = {}
+        self.queued: list = []  # (job_id, src_spec, dst_spec) for the next step
+        self.completed: dict[int, int] = {}
+        self.finished_recving: set[str] = set()
+
+    def pairs(self, gpu_spec, cpu_spec):
+        """(gpu_block_id, cpu_chunk_id) pairs of the Mamba group.
+
+        This follows `iter_pointer_groups` with one GPU block per chunk.
+        """
+        gpu = gpu_spec.block_ids.tolist()
+        chunks = cpu_spec.block_ids.tolist()
+        g_off = c_off = 0
+        out = []
+        for pos, size in enumerate(gpu_spec.group_sizes):
+            if size == 0:
+                continue
+            if self.group_ids[pos] == self.mamba_group:
+                out.extend(
+                    zip(
+                        gpu[g_off : g_off + size],
+                        chunks[c_off : c_off + size],
+                        strict=True,
+                    )
+                )
+            g_off += size
+            c_off += size
+        assert c_off == len(chunks), (c_off, len(chunks))
+        return out
+
+    def submit_stores(self, out, w: Worker) -> None:
+        meta = out.kv_connector_metadata
+        flush = list(meta.jobs_to_flush or ()) if meta is not None else []
+        for job_id in flush:
+            entry = meta.store_jobs.pop(job_id, None)
+            if entry is not None:
+                self.queued.append((job_id, entry.src_spec, entry.dst_spec))
+        for job_id, src, dst in self.queued:
+            for bid, chunk in self.pairs(src, dst):
+                self.cpu[chunk] = (
+                    w.ssm.get(bid, GARBAGE) if bid != NULL_BLOCK_ID else GARBAGE,
+                    w.conv.get(bid, (GARBAGE, 0)) if bid != NULL_BLOCK_ID else (GARBAGE, 0),
+                )
+                w.bump("offload_stored_states")
+            self.completed[job_id] = 1
+            w.bump("store_jobs")
+        self.queued = []
+
+    def after_forward(self, sched: Scheduler, out, w: Worker) -> None:
+        meta = out.kv_connector_metadata
+        if meta is None:
+            return
+        for job_id, job in meta.load_jobs.items():
+            assert not job.sync, "sync loads are vllm#70632; leave them off"
+            for bid, chunk in self.pairs(job.dst_spec, job.src_spec):
+                if bid == NULL_BLOCK_ID:
+                    continue
+                check_write(sched, job.req_id, "offload load", bid)
+                w.ssm[bid], w.conv[bid] = self.cpu.get(chunk, (GARBAGE, (GARBAGE, 0)))
+                w.bump("offload_loaded_states")
+            self.completed[job_id] = 1
+            self.finished_recving.add(job.req_id)
+            w.bump("load_jobs")
+        self.queued.extend(
+            (job_id, job.src_spec, job.dst_spec) for job_id, job in meta.store_jobs.items()
+        )
+
+    def take_output(self):
+        from vllm.distributed.kv_transfer.kv_connector.v1.offloading.common import (
+            OffloadingWorkerMetadata,
+        )
+        from vllm.v1.outputs import KVConnectorOutput
+
+        done, self.completed = self.completed, {}
+        recv, self.finished_recving = self.finished_recving, set()
+        return KVConnectorOutput(
+            finished_recving=recv or None,
+            kv_connector_worker_meta=OffloadingWorkerMetadata(completed_jobs=done),
+        )
+
+
 MUTATIONS = ("skip_precopy", "skip_postprocess", "revert_67717", "revert_70068")
 
 
@@ -452,6 +599,7 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
         apply_mutation(sched, mutate)
     hasher = get_request_block_hasher(cfg.hash_block_size, sha256)
     w = Worker(mamba_group=1, block_size=cfg.block_size)
+    conn = OffloadSim(sched, w.mamba_group, cfg.drain_first) if cfg.offload else None
     finished_prompts: list[list[int]] = []
     bases = [[rng.randint(1, cfg.vocab) for _ in range(cfg.max_prompt)] for _ in range(3)]
     next_id = 0
@@ -510,7 +658,7 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
                 accepted = rng.randint(0, len(drafts))
             sampled.append(drafts[:accepted] + [rng.randint(1, cfg.vocab)])
         try:
-            computed = apply_output(sched, w, out, tokens, mutate)
+            computed = apply_output(sched, w, out, tokens, mutate, conn)
             postprocess(
                 sched,
                 w,
@@ -519,10 +667,17 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
                 {r: len(x) for r, x in zip(req_ids, sampled, strict=True)},
                 mutate,
             )
+            if conn is not None:
+                conn.after_forward(sched, out, w)
         except Mismatch as e:
             return {"seed": seed, "step": step, "error": str(e), "stats": w.stats, "log": log[-8:]}
         engine_out = sched.update_from_output(
-            out, ModelRunnerOutput(req_ids=req_ids, sampled_token_ids=sampled)
+            out,
+            ModelRunnerOutput(
+                req_ids=req_ids,
+                sampled_token_ids=sampled,
+                kv_connector_output=conn.take_output() if conn is not None else None,
+            ),
         )
         if cfg.spec_k:
             # The drafter proposes for every request that is decoding.
@@ -545,8 +700,15 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
             w.bump("aborts")
         if rng.random() < cfg.reset_p:
             # RL weight updates drop every cached state and preempt all requests.
-            assert sched.reset_prefix_cache(reset_running_requests=True)
-            w.bump("cache_resets")
+            try:
+                if not sched.reset_prefix_cache(reset_running_requests=True):
+                    raise AssertionError("reset failed")
+                w.bump("cache_resets")
+            except RuntimeError:
+                # A block still held for the connector makes the reset raise
+                # after it preempted the running requests (vllm#60552, #70210).
+                # vllm#60573 proposes returning False; continue from that state.
+                w.bump("reset_refused")
         if len(finished_prompts) > 30:
             del finished_prompts[:-30]
     return {"seed": seed, "error": None, "stats": w.stats}
@@ -567,6 +729,13 @@ def main() -> int:
     ap.add_argument("--max-batched", type=int, default=16)
     ap.add_argument("--max-tokens", type=int, default=12)
     ap.add_argument("--max-prompt", type=int, default=40)
+    ap.add_argument("--offload", action="store_true", help="add an OffloadingConnector")
+    ap.add_argument(
+        "--drain-first",
+        action="store_true",
+        help="model the worker order proposed in vllm#59410 to look past that defect",
+    )
+    ap.add_argument("--cpu-bytes", type=int, default=64 * 4096)
     ap.add_argument("--spec-k", type=int, default=0, help="num_speculative_tokens")
     ap.add_argument("--mutate", choices=MUTATIONS, default=None)
     ap.add_argument("--json", default=None)
@@ -580,6 +749,9 @@ def main() -> int:
         retention=None if args.retention < 0 else args.retention,
         checkpoint_align=args.checkpoint_align or None,
         spec_k=args.spec_k,
+        offload=args.offload,
+        cpu_bytes=args.cpu_bytes,
+        drain_first=args.drain_first,
         max_num_seqs=args.max_seqs,
         max_batched_tokens=args.max_batched,
         max_tokens=args.max_tokens,

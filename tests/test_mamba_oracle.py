@@ -80,3 +80,25 @@ def test_bad_arguments_are_rejected(args):
         capture_output=True, text=True, timeout=300,
     )
     assert proc.returncode == 2, proc.stderr[-2000:]
+
+
+def test_offload_clean_with_the_proposed_worker_order():
+    # vllm#59410 drains stores before the step zeroes or copies blocks.
+    code, s = run(
+        "--seeds", "4", "--steps", "200", "--num-blocks", "32", "--offload", "--drain-first",
+    )
+    assert (code, s["mismatches"]) == (0, 0), s["errors"]
+    for key in ("store_jobs", "offload_stored_states", "load_jobs", "offload_loaded_states"):
+        assert s["totals"].get(key, 0) > 0, f"{key} never reached: {s['totals']}"
+
+
+def test_offload_on_main_reproduces_vllm_59409():
+    # A deferred store reads its page after the next step zeroed or overwrote it,
+    # so a later CPU hit loads a wrong state.
+    # The same run with the store drained first, as vllm#59410 proposes, is clean.
+    args = ["--seeds", "10", "--steps", "300", "--num-blocks", "32", "--offload"]
+    code, s = run(*args)
+    assert code == 1 and s["mismatches"] > 0, s["totals"]
+    assert all("reads temporal state" in e for e in s["errors"]), s["errors"]
+    code, s = run(*args, "--drain-first")
+    assert (code, s["mismatches"]) == (0, 0), s["errors"]

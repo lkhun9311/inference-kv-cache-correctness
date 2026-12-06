@@ -4,7 +4,8 @@ Does any forward step in a hybrid (full attention + Mamba) model start from a re
 
 ## Limits first
 
-- Synchronous scheduling only. Async scheduling, KV connectors and pipeline parallelism are not modeled.
+- Synchronous scheduling only. Async scheduling and pipeline parallelism are not modeled.
+- The only KV connector modeled is `OffloadingConnector` with its CPU tier, one GPU block per chunk, and transfers that complete in the step they start. Sync loads are left off because of the known [vllm#70632](https://github.com/vllm-project/vllm/issues/70632).
 - The worker side is a model of vLLM's V2 GPU model runner (`mamba_hybrid.py`, `mamba_utils.py`), written by reading that code. A modeling error can hide a defect or report a false one, so a finding is reduced to a reproduction before it is reported.
 - ReplaySSM trackers and DCP are not modeled.
 - Block sizes are scaled down (4 to 16 tokens) so that block boundaries, hits and preemption happen often.
@@ -21,6 +22,14 @@ A fake worker applies each `SchedulerOutput` the way the GPU runner does:
 4. It runs the forward. A prefill row writes its final state, and a draft-verify row writes one state per token. Prefill checkpoints go to their detached blocks.
 5. After sampling, it runs the align postprocess, which saves a block-end state that accepted drafts crossed.
 
+With `--offload`, the real `OffloadingConnector` and CPU manager run on the scheduler side.
+The worker copies the shadow of each store's source blocks into CPU chunks when the store is submitted.
+On main, that happens at the next step's `pre_forward`, after the step zeroed and copied blocks.
+It also writes CPU chunks back into each async load's destination blocks after the forward.
+`--drain-first` submits stores before the step's writes instead, as [vllm#59410](https://github.com/vllm-project/vllm/pull/59410) proposes.
+
+Block sizes, hash size and hit alignment are resolved with the functions `EngineCore` uses, so the scheduler, the request hasher and the connector agree.
+
 A shadow keeps, for every physical block, the token prefix its temporal (SSM) state summarizes.
 It keeps the conv window separately, because under speculative decoding the two follow different column rules.
 Before every forward, the state the kernel will read must equal the state of this request's own computed tokens.
@@ -30,9 +39,26 @@ The workload mixes shared-prefix prompts, follow-up turns that extend a finished
 
 ## Results at vLLM `77b6d4ea22`
 
-No mismatch in 112 configurations and 2,480 seeds of 300 steps ([`results/sweep-77b6d4ea22.json`](results/sweep-77b6d4ea22.json)).
+No mismatch in 112 configurations and 2,240 seeds of 300 steps ([`results/sweep-77b6d4ea22.json`](results/sweep-77b6d4ea22.json)).
 The configurations vary the Mamba and hash block sizes (sub-block hits), the retention interval (sparse, dense and segmented), prefill checkpoints, 0 to 3 draft tokens, block pressure and batch size.
-Over the 64 configurations of the second sweep (drafts of 0 to 3 tokens), the shadow checked 1,016,181 reads, through 9,224 preemptions, 93,841 copy-on-write copies, 117,143 postprocess copies and 69,961 checkpoints.
+48 of them add the CPU offload tier with `--drain-first`.
+
+| | Without connector (64 configs) | With offload (48 configs) |
+|---|---|---|
+| Checked reads | 984,361 | 684,504 |
+| Preemptions | 17,595 | 16,772 |
+| Copy-on-write copies | 89,062 | 39,864 |
+| Postprocess copies | 113,218 | 90,725 |
+| Prefill checkpoints | 72,874 | 44,810 |
+| Mamba states loaded from the CPU tier | | 67,727 |
+
+## Known defects it reaches
+
+| Defect | Where it shows | Upstream |
+|---|---|---|
+| A deferred store reads its page after the next step zeroed or overwrote it, so a later CPU hit loads a wrong state | `--offload --num-blocks 32` on main's worker order: 3 of 20 seeds. Clean with `--drain-first` | [vllm#59409](https://github.com/vllm-project/vllm/issues/59409), fix [#59410](https://github.com/vllm-project/vllm/pull/59410), both open |
+| With sync loads, the Mamba pre-copy runs before the load fills the hit block | found by reading the runner, not modeled | [vllm#70632](https://github.com/vllm-project/vllm/issues/70632), fix [#70633](https://github.com/vllm-project/vllm/pull/70633), both open |
+| `reset_prefix_cache(reset_running_requests=True)` raises while a connector still holds blocks, including a loaded request that is not yet rescheduled | counted as `reset_refused` | [vllm#60552](https://github.com/vllm-project/vllm/issues/60552), fix [#60573](https://github.com/vllm-project/vllm/pull/60573), both open |
 
 ## The oracle catches injected defects
 
