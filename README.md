@@ -15,7 +15,7 @@ The checks drive the engine's real manager code on CPU, with no GPU and no model
 | Directory | Engine | Question |
 |---|---|---|
 | [`swa-block-lifetime/`](swa-block-lifetime/) | vLLM | With full attention and sliding-window attention sharing one cache, does any step read a freed, null or overwritten block? |
-| [`mamba-state/`](mamba-state/) | vLLM | In a hybrid attention + Mamba model with prefix caching, does any forward start from a recurrent state other than its own prefix's? Runs the real scheduler. No mismatch so far |
+| [`mamba-state/`](mamba-state/) | vLLM | In a hybrid attention + Mamba model with prefix caching, does any forward start from a recurrent state other than its own prefix's? Runs the real scheduler, optionally with the CPU offload connector. No new defect so far; it reproduces the open [vllm#59409](https://github.com/vllm-project/vllm/issues/59409) |
 
 ## Findings
 
