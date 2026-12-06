@@ -5,7 +5,7 @@ The checks drive the engine's real manager code on CPU, with no GPU and no model
 
 ## Limits first
 
-- Only vLLM's `KVCacheManager` is covered so far. Hugging Face transformers continuous batching is next ([#3](https://github.com/lkhun9311/inference-kv-cache-correctness/issues/3)); nothing here says anything about it or about SGLang yet.
+- vLLM's KV cache manager and transformers 5.23.0 continuous batching are covered, each only on CPU and on the paths its chapter lists. Nothing here says anything about SGLang.
 - In `swa-block-lifetime/`, the scheduler around the manager is simulated. It follows vLLM's `Scheduler` on the points listed in the chapter README, and it can still produce an input the real scheduler never would, so a finding is reduced to a reproduction before it is reported.
 - A clean run means no mismatch on the paths the fuzzer reached, not that the manager is correct.
   Each chapter lists what it does not reach.
@@ -16,11 +16,13 @@ The checks drive the engine's real manager code on CPU, with no GPU and no model
 |---|---|---|
 | [`swa-block-lifetime/`](swa-block-lifetime/) | vLLM | With full attention and sliding-window attention sharing one cache, does any step read a freed, null or overwritten block? |
 | [`mamba-state/`](mamba-state/) | vLLM | In a hybrid attention + Mamba model with prefix caching, does any forward start from a recurrent state other than its own prefix's? Runs the real scheduler, optionally with the CPU offload connector. No new defect so far; it reproduces the open [vllm#59409](https://github.com/vllm-project/vllm/issues/59409) |
+| [`hf-continuous-batching/`](hf-continuous-batching/) | transformers | Does any continuous-batching request read a KV slot holding another request's KV or its own stale KV? Drives the real `ContinuousBatchProcessor`. No KV mismatch in 600 seeds |
 
 ## Findings
 
 | Finding | Status |
 |---|---|
+| transformers continuous batching with a CPU swap pool (`cpu_offload_space > 0`): `OffloadingManager._reserve_cpu_blocks` counts free blocks, then frees full trees into sectors without recounting, so it raises instead of declining | Found by this repo at transformers 5.23.0, unchanged on `main` `fbdb715c41`; 44 of 600 seeds. Reduced to [`repro_cpu_swap_reserve_crash.py`](hf-continuous-batching/repro_cpu_swap_reserve_crash.py). Not reported upstream yet |
 | After a full-prompt async KV load, the rewound last prompt token reads the null block in a sliding-window group | Known upstream as [vllm#65550](https://github.com/vllm-project/vllm/issues/65550), found again independently: 130 of 200 `--full-load` seeds at vLLM `77b6d4ea22`. Reduced to [`repro_pd_full_prompt_load.py`](swa-block-lifetime/repro_pd_full_prompt_load.py). The fix PR [vllm#65584](https://github.com/vllm-project/vllm/pull/65584) works at the connector; a [review with a test](https://github.com/vllm-project/vllm/pull/65584#issuecomment-6972041093) found a start-up crash and a missed path in it, and the author adopted both |
 
 ## Running the checks
