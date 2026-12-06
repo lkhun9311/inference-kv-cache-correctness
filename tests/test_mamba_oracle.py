@@ -1,0 +1,82 @@
+"""Check the Mamba state fuzzer against a vLLM checkout named by VLLM_SRC.
+
+The clean run must pass and reach every path it models.
+Every injected defect must fail, including the revert of a fix vLLM merged.
+A missing VLLM_SRC is an error, not a skip, so a run without vLLM cannot look like a pass.
+"""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parent.parent / "mamba-state"
+
+# Sub-block hits, copy-on-write, prefill checkpoints and draft verification together.
+FULL = [
+    "--block-size", "8", "--hash-block-size", "4", "--checkpoint-align", "4",
+    "--spec-k", "2", "--num-blocks", "64",
+]
+
+
+def vllm_src() -> Path:
+    src = os.environ.get("VLLM_SRC")
+    if not src:
+        pytest.fail("set VLLM_SRC to a vLLM checkout")
+    return Path(src).resolve()
+
+
+def run(*args: str) -> tuple[int, dict]:
+    src = vllm_src()
+    env = {
+        **os.environ,
+        "PYTHONPATH": str(src),
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "VLLM_TARGET_DEVICE": "cpu",
+    }
+    proc = subprocess.run(
+        [sys.executable, str(HERE / "fuzz_mamba.py"), *args],
+        cwd=src, env=env, capture_output=True, text=True, timeout=900,
+    )
+    lines = proc.stdout.strip().splitlines()
+    assert lines, f"no summary line (exit {proc.returncode}):\n{proc.stderr[-3000:]}"
+    return proc.returncode, json.loads(lines[-1])
+
+
+def test_clean_run_reaches_every_modeled_path():
+    code, s = run("--seeds", "4", "--steps", "150", *FULL)
+    assert (code, s["mismatches"]) == (0, 0), s["errors"]
+    for key in ("checked_reads", "resumed_or_hit", "cow_copies", "checkpoints",
+                "verify_rows", "postprocess_copies", "precopies"):
+        assert s["totals"].get(key, 0) > 0, f"{key} never reached: {s['totals']}"
+
+
+@pytest.mark.parametrize(
+    ("mutation", "args", "message"),
+    [
+        ("skip_precopy", ["--seeds", "3", "--steps", "40"], "reads temporal state"),
+        ("skip_postprocess", ["--seeds", "4", "--steps", "150", *FULL], "reads temporal state"),
+        ("revert_67717", ["--seeds", "6", "--steps", "200", *FULL], "reads"),
+    ],
+)
+def test_injected_defect_is_caught(mutation, args, message):
+    code, s = run(*args, "--mutate", mutation)
+    assert code == 1 and s["mismatches"] > 0, s["totals"]
+    assert any(message in e for e in s["errors"]), s["errors"]
+
+
+@pytest.mark.parametrize(
+    "args",
+    [["--seeds", "0"], ["--block-size", "8", "--hash-block-size", "3"]],
+)
+def test_bad_arguments_are_rejected(args):
+    src = vllm_src()
+    proc = subprocess.run(
+        [sys.executable, str(HERE / "fuzz_mamba.py"), *args],
+        cwd=src, env={**os.environ, "PYTHONPATH": str(src)},
+        capture_output=True, text=True, timeout=300,
+    )
+    assert proc.returncode == 2, proc.stderr[-2000:]

@@ -1,0 +1,610 @@
+"""Shadow-state fuzzer for vLLM's Mamba prefix cache in a hybrid model.
+
+The real Scheduler runs on CPU with one full-attention group and one Mamba group.
+A fake worker applies each SchedulerOutput the way the V2 GPU model runner does.
+It updates the block tables, applies copy-on-write copies, runs the align
+pre-copy, and exports prefill checkpoints.
+Then it writes the forward's final state into the running block.
+A shadow records, for every physical Mamba block, which token prefix its state
+summarizes.
+Before every simulated forward, the state the kernel reads must summarize
+exactly the tokens this request has computed.
+A forward must also never write a block the scheduler does not hold.
+
+Run from a vLLM checkout with PYTHONPATH pointing at it.
+"""
+
+import argparse
+import json
+import random
+import sys
+from dataclasses import dataclass, field
+
+import torch
+from tests.v1.core.utils import EOS_TOKEN_ID
+from vllm.config import (
+    CacheConfig,
+    ModelConfig,
+    SchedulerConfig,
+    SpeculativeConfig,
+    VllmConfig,
+)
+from vllm.sampling_params import SamplingParams
+from vllm.utils.hashing import sha256
+from vllm.v1.core.kv_cache_utils import get_request_block_hasher, init_none_hash
+from vllm.v1.core.sched.scheduler import Scheduler
+from vllm.v1.core.single_type_kv_cache_manager import MambaManager
+from vllm.v1.kv_cache_interface import (
+    AttentionSpec,
+    KVCacheConfig,
+    MambaSpec,
+)
+from vllm.v1.outputs import DraftTokenIds, ModelRunnerOutput
+from vllm.v1.request import Request, RequestStatus
+from vllm.v1.structured_output import StructuredOutputManager
+
+GARBAGE = ("garbage",)
+NULL_BLOCK_ID = 0
+
+
+class Mismatch(Exception):
+    pass
+
+
+@dataclass
+class Config:
+    block_size: int = 4  # Mamba block size, also the attention block size.
+    hash_block_size: int = 4  # Smaller than block_size enables sub-block hits.
+    num_blocks: int = 48
+    max_num_seqs: int = 4
+    max_batched_tokens: int = 16
+    retention: int | None = 0  # prefix_cache_retention_interval
+    checkpoint_align: int | None = None  # prefill_checkpoint_alignment; None disables
+    vocab: int = 3
+    max_prompt: int = 40
+    max_tokens: int = 12
+    abort_p: float = 0.02
+    multi_turn_p: float = 0.4
+    spec_k: int = 0  # num_speculative_tokens
+    reset_p: float = 0.01  # chance per step of reset_prefix_cache(reset_running_requests=True)
+
+
+@dataclass
+class Worker:
+    """What the GPU model runner keeps per request, plus the shadow."""
+
+    mamba_group: int
+    block_size: int
+    tables: dict = field(default_factory=dict)  # req_id -> list[int] (Mamba group)
+    state_idx: dict = field(default_factory=dict)  # req_id -> running column
+    acc: dict = field(default_factory=dict)  # req_id -> num_accepted_tokens
+    ssm: dict = field(default_factory=dict)  # block_id -> token prefix
+    conv: dict = field(default_factory=dict)  # block_id -> (tokens, base)
+    stats: dict = field(default_factory=dict)
+
+    def bump(self, key: str) -> None:
+        self.stats[key] = self.stats.get(key, 0) + 1
+
+
+def make_scheduler(cfg: Config) -> Scheduler:
+    # The scheduler never touches a device.
+    # Skip the platform's config checks, which require a GPU or triton-cpu.
+    from vllm.platforms import current_platform
+
+    current_platform.check_and_update_config = lambda _config: None
+    model_config = ModelConfig(
+        model="facebook/opt-125m", dtype="float16", seed=42, skip_tokenizer_init=True
+    )
+    cache_config = CacheConfig(
+        block_size=cfg.block_size,
+        enable_prefix_caching=True,
+        prefix_cache_retention_interval=cfg.retention,
+    )
+    vllm_config = VllmConfig(
+        scheduler_config=SchedulerConfig(
+            max_num_seqs=cfg.max_num_seqs,
+            max_num_batched_tokens=cfg.max_batched_tokens,
+            max_model_len=1024,
+            enable_chunked_prefill=True,
+            is_encoder_decoder=False,
+            watermark=0.0,
+        ),
+        model_config=model_config,
+        cache_config=cache_config,
+        speculative_config=(
+            SpeculativeConfig(
+                model="ngram",
+                method="ngram_gpu",
+                num_speculative_tokens=cfg.spec_k,
+                prompt_lookup_max=cfg.spec_k,
+                prompt_lookup_min=1,
+            )
+            if cfg.spec_k
+            else None
+        ),
+    )
+    vllm_config.cache_config.num_gpu_blocks = cfg.num_blocks
+    from tests.v1.core.utils import new_kv_cache_group
+
+    kv_cache_config = KVCacheConfig(
+        num_blocks=cfg.num_blocks,
+        kv_cache_tensors=[],
+        # The engine copies this from CacheConfig; tests must set it here.
+        prefix_cache_retention_interval=cfg.retention,
+        kv_cache_groups=[
+            new_kv_cache_group(
+                ["fa"],
+                AttentionSpec(
+                    block_size=cfg.block_size,
+                    num_kv_heads=1,
+                    head_size=1,
+                    dtype=torch.float32,
+                ),
+            ),
+            new_kv_cache_group(
+                ["mamba"],
+                MambaSpec(
+                    block_size=cfg.block_size,
+                    shapes=((1, 1),),
+                    dtypes=(torch.float32,),
+                ),
+                MambaManager.config(
+                    enable_prefix_caching=True,
+                    num_speculative_blocks=cfg.spec_k,
+                    # Real layers pass both values from one alignment.
+                    num_prefill_checkpoint_blocks=int(cfg.checkpoint_align is not None),
+                    prefill_checkpoint_alignment=cfg.checkpoint_align,
+                ),
+            ),
+        ],
+    )
+    return Scheduler(
+        vllm_config=vllm_config,
+        kv_cache_config=kv_cache_config,
+        structured_output_manager=StructuredOutputManager(vllm_config),
+        block_size=cfg.block_size,
+        hash_block_size=cfg.hash_block_size,
+        collect_stats=True,
+    )
+
+
+def held(sched: Scheduler, block_id: int) -> bool:
+    return sched.kv_cache_manager.block_pool.blocks[block_id].ref_cnt > 0
+
+
+def conv_at(entry, bias: int):
+    """The conv state a kernel reads at `bias` positions past the entry's base."""
+    seq, base = entry
+    if seq == GARBAGE or base + bias > len(seq):
+        return GARBAGE
+    return seq[: base + bias]
+
+
+def check_write(
+    sched: Scheduler, rid: str, what: str, bid: int, step_retained: frozenset = frozenset()
+) -> None:
+    if bid == NULL_BLOCK_ID:
+        raise Mismatch(f"{rid}: {what} writes the null block")
+    # Without deferred frees, the scheduler returns this step's checkpoint and
+    # copy-on-write blocks to the pool at the end of schedule().
+    # Nothing can allocate them before this step runs, so writing them is safe.
+    if bid not in step_retained and not held(sched, bid):
+        raise Mismatch(f"{rid}: {what} writes block {bid}, which is free")
+
+
+def apply_output(
+    sched: Scheduler, w: Worker, out, tokens: dict, mutate: str | None = None
+) -> dict:
+    """Mirror the V2 model runner's pre-forward work and forward for one step.
+
+    Temporal (SSM) state and conv state follow different column rules under
+    speculative decoding, so the shadow tracks both.
+    `w.ssm[block]` is the token prefix the temporal state summarizes.
+    `w.conv[block]` is `(tokens, base)`: a kernel reading with accepted-token
+    bias `b` gets the conv window of the first `base + b` tokens.
+    Returns each scheduled request's computed tokens before the step.
+    """
+    g = w.mamba_group
+    B = w.block_size
+    for rid in set(out.finished_req_ids) | set(out.preempted_req_ids or ()):
+        w.tables.pop(rid, None)
+        w.state_idx.pop(rid, None)
+        w.acc.pop(rid, None)
+    if out.preempted_req_ids:
+        w.stats["preempted"] = w.stats.get("preempted", 0) + len(out.preempted_req_ids)
+
+    computed: dict[str, int] = {}
+    for nr in out.scheduled_new_reqs:
+        w.tables[nr.req_id] = list(nr.block_ids[g])
+        # add_request seeds the running column from the resumed position.
+        w.state_idx[nr.req_id] = (nr.num_computed_tokens - 1) // B
+        w.acc[nr.req_id] = 1
+        if nr.num_computed_tokens:
+            w.bump("resumed_or_hit")
+            w.stats["hit_tokens"] = w.stats.get("hit_tokens", 0) + nr.num_computed_tokens
+        computed[nr.req_id] = nr.num_computed_tokens
+    cr = out.scheduled_cached_reqs
+    for rid, n_comp, new_ids in zip(
+        cr.req_ids, cr.num_computed_tokens, cr.new_block_ids, strict=True
+    ):
+        if new_ids is not None:
+            w.tables[rid].extend(new_ids[g])
+        computed[rid] = n_comp
+
+    for bid in out.new_block_ids_to_zero or ():
+        w.ssm[bid] = ()
+        w.conv[bid] = ((), 0)
+    copies = out.kv_cache_block_copies or []
+    snap = {
+        c.src_block_id: (
+            w.ssm.get(c.src_block_id, GARBAGE),
+            w.conv.get(c.src_block_id, (GARBAGE, 0)),
+        )
+        for c in copies
+    }
+    for c in copies:
+        w.ssm[c.dst_block_id], w.conv[c.dst_block_id] = snap[c.src_block_id]
+        w.bump("cow_copies")
+
+    def col(rid: str, i: int) -> int:
+        table = w.tables[rid]
+        if i >= len(table):
+            raise Mismatch(f"{rid}: column {i} is past the table length {len(table)}")
+        return table[i]
+
+    # Align pre-copy: every request's source is read before any write.
+    moves = []
+    for rid, n in out.num_scheduled_tokens.items():
+        src = w.state_idx[rid]
+        dst = (computed[rid] + n - 1) // B
+        bias = w.acc[rid] - 1
+        if src >= 0 and src != dst:
+            moves.append(
+                (
+                    col(rid, dst),
+                    w.ssm.get(col(rid, src + bias), GARBAGE),
+                    shift(w.conv.get(col(rid, src), (GARBAGE, 0)), bias),
+                )
+            )
+            w.acc[rid] = 1
+        w.state_idx[rid] = dst
+    for dst_bid, ssm, conv in moves:
+        if mutate == "skip_precopy":
+            continue
+        w.ssm[dst_bid] = ssm
+        w.conv[dst_bid] = conv
+        w.bump("precopies")
+
+    ckpts = (out.mamba_prefill_checkpoints or {}).get(g, {})
+    retained = frozenset(
+        [b for _, b in ckpts.values()] + [c.dst_block_id for c in copies]
+    )
+    spec = out.scheduled_spec_decode_tokens or {}
+    writes = []
+    for rid, n in out.num_scheduled_tokens.items():
+        c = computed[rid]
+        d = w.state_idx[rid]
+        bias = w.acc[rid] - 1
+        drafts = list(spec.get(rid, ()))
+        seq = tuple(tokens[rid]) + tuple(drafts)
+        if c > 0:
+            want = seq[:c]
+            got = w.ssm.get(col(rid, d + bias), GARBAGE)
+            if got != want:
+                raise Mismatch(
+                    f"{rid}: forward at {c}+{n} reads temporal state from block "
+                    f"{col(rid, d + bias)} holding {describe(got, seq)}, "
+                    f"expected the state after {c} tokens"
+                )
+            got = conv_at(w.conv.get(col(rid, d), (GARBAGE, 0)), bias)
+            if got != want:
+                raise Mismatch(
+                    f"{rid}: forward at {c}+{n} reads conv state from block "
+                    f"{col(rid, d)} holding {describe(got, seq)}, "
+                    f"expected the state after {c} tokens"
+                )
+            w.bump("checked_reads")
+        if drafts:
+            # A verify row writes the state after each of its tokens to
+            # consecutive columns, and one conv window that covers them all.
+            for j in range(n):
+                check_write(sched, rid, f"verify slot {j}", col(rid, d + j))
+                writes.append(("ssm", col(rid, d + j), seq[: c + 1 + j]))
+            writes.append(("conv", col(rid, d), (seq[: c + n], c + 1)))
+            w.bump("verify_rows")
+        else:
+            check_write(sched, rid, f"forward at {c}+{n}", col(rid, d))
+            writes.append(("ssm", col(rid, d), seq[: c + n]))
+            writes.append(("conv", col(rid, d), (seq[: c + n], c + n)))
+        if rid in ckpts:
+            off, ckpt_bid = ckpts[rid]
+            check_write(sched, rid, "prefill checkpoint", ckpt_bid, retained)
+            writes.append(("ssm", ckpt_bid, seq[: c + off]))
+            writes.append(("conv", ckpt_bid, (seq[: c + off], c + off)))
+            w.bump("checkpoints")
+    for kind, bid, content in writes:
+        getattr(w, kind)[bid] = content
+    return computed
+
+
+def postprocess(
+    sched: Scheduler,
+    w: Worker,
+    out,
+    computed: dict,
+    num_sampled: dict,
+    mutate: str | None = None,
+) -> None:
+    """Mirror the align postprocess that saves a crossed block-end state."""
+    B = w.block_size
+    spec = out.scheduled_spec_decode_tokens or {}
+    moves = []
+    for rid, n in out.num_scheduled_tokens.items():
+        c = computed[rid]
+        drafts = spec.get(rid, ())
+        sampled = num_sampled[rid]
+        new_comp = c + n - (len(drafts) - max(sampled - 1, 0)) if drafts else c + n
+        acc = max(sampled, 1)
+        w.acc[rid] = acc
+        running = new_comp - acc + 1
+        aligned = new_comp // B * B
+        if aligned < running:
+            continue
+        bias = aligned - running
+        d = w.state_idx[rid]
+        dst = aligned // B - 1
+        if d == dst:
+            w.acc[rid] = 1
+            if bias == 0:
+                continue
+        table = w.tables[rid]
+        check_write(sched, rid, "postprocess", table[dst])
+        moves.append(
+            (
+                table[dst],
+                w.ssm.get(table[d + bias], GARBAGE),
+                shift(w.conv.get(table[d], (GARBAGE, 0)), bias),
+            )
+        )
+    for bid, ssm, conv in moves:
+        if mutate == "skip_postprocess":
+            continue
+        w.ssm[bid] = ssm
+        w.conv[bid] = conv
+        w.bump("postprocess_copies")
+
+
+def shift(entry, bias: int):
+    seq, base = entry
+    return (seq, base + bias)
+
+
+MUTATIONS = ("skip_precopy", "skip_postprocess", "revert_67717", "revert_70068")
+
+
+def apply_mutation(sched: Scheduler, name: str) -> None:
+    """Inject a known defect, to show the oracle catches it."""
+    if name in ("skip_precopy", "skip_postprocess"):
+        return  # Applied in the fake worker.
+    if name == "revert_70068":
+        # vLLM #70068 stopped holding a decode-resume block that a mid-block
+        # prefill resume left with a state other than its block end.
+        # Hide the mid-block record from that one check.
+        for mgr in sched.kv_cache_manager.coordinator.single_type_managers:
+            if not isinstance(mgr, MambaManager):
+                continue
+            orig = mgr._decode_resume_block_idx
+
+            def patched(request_id, *a, _orig=orig, _mgr=mgr, **k):
+                mids = _mgr._mid_block_states.pop(request_id, None)
+                try:
+                    return _orig(request_id, *a, **k)
+                finally:
+                    if mids is not None:
+                        _mgr._mid_block_states[request_id] = mids
+
+            mgr._decode_resume_block_idx = patched
+        return
+    if name == "revert_67717":
+        # vLLM #67717 stopped caching the block a mid-block prefill resume ran past.
+        # Undo its bookkeeping so that block is cached again.
+        for mgr in sched.kv_cache_manager.coordinator.single_type_managers:
+            if not isinstance(mgr, MambaManager):
+                continue
+            orig = mgr.prepare_prefill_checkpoint
+
+            def patched(request, *a, _orig=orig, _mgr=mgr, **k):
+                rid = request.request_id if request is not None else None
+                before = _mgr.num_cached_block.get(rid)
+                mids = set(_mgr._mid_block_states.get(rid, set()))
+                res = _orig(request, *a, **k)
+                if rid is not None:
+                    if before is None:
+                        _mgr.num_cached_block.pop(rid, None)
+                    else:
+                        _mgr.num_cached_block[rid] = before
+                    if mids:
+                        _mgr._mid_block_states[rid] = mids
+                    else:
+                        _mgr._mid_block_states.pop(rid, None)
+                return res
+
+            mgr.prepare_prefill_checkpoint = patched
+        return
+    raise ValueError(name)
+
+
+def describe(got: tuple, toks: list[int]) -> str:
+    if got == GARBAGE:
+        return "never-written state"
+    if got == ():
+        return "a zeroed state"
+    n = len(got)
+    same = tuple(toks[:n]) == got
+    return f"the state after {n} tokens of {'this' if same else 'another'} prefix"
+
+
+def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
+    rng = random.Random(seed)
+    init_none_hash(sha256)
+    sched = make_scheduler(cfg)
+    if mutate is not None:
+        apply_mutation(sched, mutate)
+    hasher = get_request_block_hasher(cfg.hash_block_size, sha256)
+    w = Worker(mamba_group=1, block_size=cfg.block_size)
+    finished_prompts: list[list[int]] = []
+    bases = [[rng.randint(1, cfg.vocab) for _ in range(cfg.max_prompt)] for _ in range(3)]
+    next_id = 0
+    log: list = []
+    made: dict[str, Request] = {}
+
+    def new_request() -> Request:
+        nonlocal next_id
+        if finished_prompts and rng.random() < cfg.multi_turn_p:
+            prev = rng.choice(finished_prompts)
+            prompt = prev + [rng.randint(1, cfg.vocab) for _ in range(rng.randint(1, 6))]
+        else:
+            base = rng.choice(bases)
+            prompt = base[: rng.randint(1, cfg.max_prompt)]
+            prompt += [rng.randint(1, cfg.vocab) for _ in range(rng.randint(0, 3))]
+        prompt = prompt[: 3 * cfg.max_prompt]
+        sp = SamplingParams(ignore_eos=True, max_tokens=rng.randint(1, cfg.max_tokens))
+        sp.update_from_generation_config({}, EOS_TOKEN_ID)
+        rid = f"r{next_id}"
+        next_id += 1
+        made[rid] = Request(
+            request_id=rid,
+            prompt_token_ids=prompt,
+            sampling_params=sp,
+            pooling_params=None,
+            block_hasher=hasher,
+        )
+        return made[rid]
+
+    for step in range(steps):
+        while len(sched.waiting) + len(sched.running) < cfg.max_num_seqs + 2:
+            sched.add_request(new_request())
+        out = sched.schedule()
+        tokens = {rid: list(sched.requests[rid].all_token_ids) for rid in out.num_scheduled_tokens}
+        log.append(
+            {
+                "step": step,
+                "spec": {r: list(v) for r, v in (out.scheduled_spec_decode_tokens or {}).items()},
+                "scheduled": dict(out.num_scheduled_tokens),
+                "new": [(r.req_id, r.num_computed_tokens) for r in out.scheduled_new_reqs],
+                "copies": [tuple(c) for c in out.kv_cache_block_copies or []],
+                "ckpts": {k: {r: (o, b) for r, (o, b) in v.items()} for k, v in (out.mamba_prefill_checkpoints or {}).items()},
+            }
+        )
+        spec = out.scheduled_spec_decode_tokens or {}
+        req_ids, sampled = [], []
+        for rid in out.num_scheduled_tokens:
+            req = sched.requests[rid]
+            req_ids.append(rid)
+            if req.num_computed_tokens < req.num_tokens:
+                sampled.append([])  # A partial prefill chunk samples nothing.
+                continue
+            drafts = list(spec.get(rid, ()))
+            accepted = 0
+            if drafts and all(t > 0 for t in drafts):
+                accepted = rng.randint(0, len(drafts))
+            sampled.append(drafts[:accepted] + [rng.randint(1, cfg.vocab)])
+        try:
+            computed = apply_output(sched, w, out, tokens, mutate)
+            postprocess(
+                sched,
+                w,
+                out,
+                computed,
+                {r: len(x) for r, x in zip(req_ids, sampled, strict=True)},
+                mutate,
+            )
+        except Mismatch as e:
+            return {"seed": seed, "step": step, "error": str(e), "stats": w.stats, "log": log[-8:]}
+        engine_out = sched.update_from_output(
+            out, ModelRunnerOutput(req_ids=req_ids, sampled_token_ids=sampled)
+        )
+        if cfg.spec_k:
+            # The drafter proposes for every request that is decoding.
+            ids, props = [], []
+            for req in sched.running:
+                if req.num_computed_tokens >= req.num_prompt_tokens and not req.is_finished():
+                    ids.append(req.request_id)
+                    props.append([rng.randint(1, cfg.vocab) for _ in range(cfg.spec_k)])
+            if ids:
+                sched.update_draft_token_ids(DraftTokenIds(ids, props))
+        for eco in engine_out.values():
+            for o in eco.outputs:
+                if o.finished and o.request_id in made:
+                    w.bump("finished")
+                    finished_prompts.append(list(made.pop(o.request_id).all_token_ids))
+        if rng.random() < cfg.abort_p and sched.running:
+            victim = rng.choice(sched.running)
+            sched.finish_requests(victim.request_id, RequestStatus.FINISHED_ABORTED)
+            made.pop(victim.request_id, None)
+            w.bump("aborts")
+        if rng.random() < cfg.reset_p:
+            # RL weight updates drop every cached state and preempt all requests.
+            assert sched.reset_prefix_cache(reset_running_requests=True)
+            w.bump("cache_resets")
+        if len(finished_prompts) > 30:
+            del finished_prompts[:-30]
+    return {"seed": seed, "error": None, "stats": w.stats}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seeds", type=int, default=20)
+    ap.add_argument("--steps", type=int, default=300)
+    ap.add_argument("--block-size", type=int, default=4)
+    ap.add_argument("--hash-block-size", type=int, default=None)
+    ap.add_argument("--num-blocks", type=int, default=48)
+    ap.add_argument("--retention", type=int, default=0, help="-1 for dense")
+    ap.add_argument(
+        "--checkpoint-align", type=int, default=0, help="0 disables prefill checkpoints"
+    )
+    ap.add_argument("--max-seqs", type=int, default=4)
+    ap.add_argument("--max-batched", type=int, default=16)
+    ap.add_argument("--max-tokens", type=int, default=12)
+    ap.add_argument("--max-prompt", type=int, default=40)
+    ap.add_argument("--spec-k", type=int, default=0, help="num_speculative_tokens")
+    ap.add_argument("--mutate", choices=MUTATIONS, default=None)
+    ap.add_argument("--json", default=None)
+    args = ap.parse_args()
+    if args.seeds < 1 or args.steps < 1:
+        ap.error("--seeds and --steps must be at least 1")
+    cfg = Config(
+        block_size=args.block_size,
+        hash_block_size=args.hash_block_size or args.block_size,
+        num_blocks=args.num_blocks,
+        retention=None if args.retention < 0 else args.retention,
+        checkpoint_align=args.checkpoint_align or None,
+        spec_k=args.spec_k,
+        max_num_seqs=args.max_seqs,
+        max_batched_tokens=args.max_batched,
+        max_tokens=args.max_tokens,
+        max_prompt=args.max_prompt,
+    )
+    if cfg.block_size % cfg.hash_block_size:
+        ap.error("--hash-block-size must divide --block-size")
+    results = [run(s, args.steps, cfg, args.mutate) for s in range(args.seeds)]
+    bad = [r for r in results if r["error"]]
+    totals: dict = {}
+    for r in results:
+        for k, v in r["stats"].items():
+            totals[k] = totals.get(k, 0) + v
+    print(f"{len(results)} seeds, {len(bad)} mismatches, totals {totals}")
+    for r in bad[:5]:
+        print(f"seed {r['seed']} step {r['step']}: {r['error']}")
+    if args.json:
+        with open(args.json, "w") as f:
+            json.dump({"config": vars(args), "results": results}, f, indent=1, default=str)
+    # The last line is machine-readable for the tests.
+    errors = [f"seed {r['seed']} step {r['step']}: {r['error']}" for r in bad]
+    summary = {"seeds": len(results), "mismatches": len(bad), "totals": totals}
+    print(json.dumps({**summary, "errors": errors}))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

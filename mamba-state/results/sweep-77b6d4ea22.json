@@ -1,0 +1,2963 @@
+{
+ "vllm": "77b6d4ea221378f0c5e7e10ea70360bb25aaa6fc",
+ "note": "sweep1 predates the conv/temporal split, spec decode and the reset path",
+ "configs": 112,
+ "mismatches": 0,
+ "totals": {
+  "precopies": 691968,
+  "checked_reads": 2142068,
+  "resumed_or_hit": 205892,
+  "hit_tokens": 4171574,
+  "cow_copies": 194966,
+  "finished": 303728,
+  "aborts": 14678,
+  "checkpoints": 136986,
+  "preempted": 9224,
+  "verify_rows": 531494,
+  "postprocess_copies": 117143
+ },
+ "runs": [
+  {
+   "name": "b16-h4-c0-r-1-n32",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": -1,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 2443,
+    "checked_reads": 14837,
+    "resumed_or_hit": 1391,
+    "hit_tokens": 26640,
+    "cow_copies": 2797,
+    "finished": 1982,
+    "aborts": 137
+   }
+  },
+  {
+   "name": "b16-h4-c0-r-1-n96",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": -1,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 3075,
+    "checked_reads": 24267,
+    "resumed_or_hit": 3038,
+    "hit_tokens": 70292,
+    "cow_copies": 5484,
+    "finished": 3331,
+    "aborts": 147
+   }
+  },
+  {
+   "name": "b16-h4-c0-r0-n32",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 0,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 2231,
+    "checked_reads": 14216,
+    "cow_copies": 2674,
+    "finished": 1868,
+    "aborts": 152,
+    "resumed_or_hit": 1252,
+    "hit_tokens": 24068
+   }
+  },
+  {
+   "name": "b16-h4-c0-r0-n96",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 0,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 3011,
+    "checked_reads": 24297,
+    "cow_copies": 5627,
+    "finished": 3387,
+    "aborts": 151,
+    "resumed_or_hit": 3068,
+    "hit_tokens": 68416
+   }
+  },
+  {
+   "name": "b16-h4-c0-r32-n32",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 32,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 2268,
+    "checked_reads": 14025,
+    "cow_copies": 2623,
+    "finished": 1831,
+    "aborts": 162,
+    "resumed_or_hit": 1247,
+    "hit_tokens": 24104
+   }
+  },
+  {
+   "name": "b16-h4-c0-r32-n96",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 32,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 3025,
+    "checked_reads": 24396,
+    "cow_copies": 5645,
+    "finished": 3400,
+    "aborts": 152,
+    "resumed_or_hit": 3088,
+    "hit_tokens": 68812
+   }
+  },
+  {
+   "name": "b16-h4-c4-r-1-n32",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": -1,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 2577,
+    "checked_reads": 14270,
+    "resumed_or_hit": 1455,
+    "hit_tokens": 27192,
+    "checkpoints": 1629,
+    "finished": 2108,
+    "aborts": 139,
+    "cow_copies": 1524
+   }
+  },
+  {
+   "name": "b16-h4-c4-r-1-n96",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": -1,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 3376,
+    "checked_reads": 23784,
+    "resumed_or_hit": 3302,
+    "hit_tokens": 74912,
+    "checkpoints": 2358,
+    "finished": 3633,
+    "aborts": 161,
+    "cow_copies": 3658
+   }
+  },
+  {
+   "name": "b16-h4-c4-r0-n32",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 0,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 2497,
+    "checked_reads": 13723,
+    "checkpoints": 1541,
+    "finished": 1996,
+    "resumed_or_hit": 1347,
+    "hit_tokens": 24860,
+    "cow_copies": 1466,
+    "aborts": 157
+   }
+  },
+  {
+   "name": "b16-h4-c4-r0-n96",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 0,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 3373,
+    "checked_reads": 24281,
+    "checkpoints": 2385,
+    "finished": 3685,
+    "resumed_or_hit": 3362,
+    "hit_tokens": 75168,
+    "cow_copies": 3836,
+    "aborts": 156
+   }
+  },
+  {
+   "name": "b16-h4-c4-r32-n32",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 32,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 2519,
+    "checked_reads": 13704,
+    "checkpoints": 1532,
+    "finished": 1999,
+    "resumed_or_hit": 1341,
+    "hit_tokens": 25500,
+    "cow_copies": 1418,
+    "aborts": 147
+   }
+  },
+  {
+   "name": "b16-h4-c4-r32-n96",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 32,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 3376,
+    "checked_reads": 24208,
+    "checkpoints": 2378,
+    "finished": 3668,
+    "resumed_or_hit": 3358,
+    "hit_tokens": 74936,
+    "cow_copies": 3810,
+    "aborts": 155
+   }
+  },
+  {
+   "name": "b4-h4-c0-r-1-n32",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": -1,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 9994,
+    "checked_reads": 19652,
+    "resumed_or_hit": 1093,
+    "hit_tokens": 18904,
+    "finished": 2400,
+    "aborts": 167
+   }
+  },
+  {
+   "name": "b4-h4-c0-r-1-n96",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": -1,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 12980,
+    "checked_reads": 27850,
+    "resumed_or_hit": 2991,
+    "hit_tokens": 59884,
+    "finished": 3683,
+    "aborts": 147
+   }
+  },
+  {
+   "name": "b4-h4-c0-r0-n32",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 0,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 9433,
+    "checked_reads": 18242,
+    "finished": 2201,
+    "resumed_or_hit": 891,
+    "hit_tokens": 14120,
+    "aborts": 175
+   }
+  },
+  {
+   "name": "b4-h4-c0-r0-n96",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 0,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 13019,
+    "checked_reads": 27721,
+    "finished": 3540,
+    "resumed_or_hit": 2787,
+    "hit_tokens": 53240,
+    "aborts": 160
+   }
+  },
+  {
+   "name": "b4-h4-c0-r8-n32",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 8,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 9598,
+    "checked_reads": 18846,
+    "resumed_or_hit": 944,
+    "hit_tokens": 16040,
+    "finished": 2253,
+    "aborts": 160
+   }
+  },
+  {
+   "name": "b4-h4-c0-r8-n96",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 8,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 12946,
+    "checked_reads": 27781,
+    "resumed_or_hit": 2885,
+    "hit_tokens": 57236,
+    "finished": 3632,
+    "aborts": 157
+   }
+  },
+  {
+   "name": "b4-h4-c4-r-1-n32",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": -1,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 4774,
+    "precopies": 8352,
+    "checked_reads": 18406,
+    "resumed_or_hit": 1134,
+    "hit_tokens": 19472,
+    "finished": 2426,
+    "aborts": 146
+   }
+  },
+  {
+   "name": "b4-h4-c4-r-1-n96",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": -1,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 4097,
+    "precopies": 11671,
+    "checked_reads": 27502,
+    "resumed_or_hit": 3131,
+    "hit_tokens": 60064,
+    "finished": 3861,
+    "aborts": 140
+   }
+  },
+  {
+   "name": "b4-h4-c4-r0-n32",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 0,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 8055,
+    "checked_reads": 17221,
+    "checkpoints": 1516,
+    "finished": 2243,
+    "resumed_or_hit": 891,
+    "hit_tokens": 13852,
+    "aborts": 165
+   }
+  },
+  {
+   "name": "b4-h4-c4-r0-n96",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 0,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 11822,
+    "checked_reads": 27388,
+    "checkpoints": 1806,
+    "finished": 3817,
+    "resumed_or_hit": 3045,
+    "hit_tokens": 58012,
+    "aborts": 146
+   }
+  },
+  {
+   "name": "b4-h4-c4-r8-n32",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 8,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 4213,
+    "precopies": 8184,
+    "checked_reads": 18096,
+    "resumed_or_hit": 1054,
+    "hit_tokens": 17188,
+    "finished": 2406,
+    "aborts": 152
+   }
+  },
+  {
+   "name": "b4-h4-c4-r8-n96",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 8,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 3606,
+    "precopies": 11782,
+    "checked_reads": 27531,
+    "resumed_or_hit": 3142,
+    "hit_tokens": 62444,
+    "finished": 3846,
+    "aborts": 149
+   }
+  },
+  {
+   "name": "b8-h2-c0-r-1-n32",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 32,
+    "retention": -1,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 8352,
+    "checked_reads": 24479,
+    "resumed_or_hit": 1481,
+    "hit_tokens": 25256,
+    "cow_copies": 3092,
+    "finished": 2803,
+    "aborts": 164
+   }
+  },
+  {
+   "name": "b8-h2-c0-r-1-n96",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 96,
+    "retention": -1,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7285,
+    "checked_reads": 28394,
+    "resumed_or_hit": 3255,
+    "hit_tokens": 71716,
+    "cow_copies": 4901,
+    "finished": 3612,
+    "aborts": 159
+   }
+  },
+  {
+   "name": "b8-h2-c0-r0-n32",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 32,
+    "retention": 0,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 8248,
+    "checked_reads": 24108,
+    "cow_copies": 3088,
+    "finished": 2748,
+    "resumed_or_hit": 1257,
+    "hit_tokens": 20440,
+    "aborts": 146
+   }
+  },
+  {
+   "name": "b8-h2-c0-r0-n96",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 96,
+    "retention": 0,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7232,
+    "checked_reads": 28493,
+    "cow_copies": 5160,
+    "finished": 3541,
+    "resumed_or_hit": 3168,
+    "hit_tokens": 67502,
+    "aborts": 138
+   }
+  },
+  {
+   "name": "b8-h2-c0-r16-n32",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 32,
+    "retention": 16,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 8323,
+    "checked_reads": 24048,
+    "resumed_or_hit": 1376,
+    "hit_tokens": 23084,
+    "cow_copies": 3042,
+    "finished": 2721,
+    "aborts": 167
+   }
+  },
+  {
+   "name": "b8-h2-c0-r16-n96",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 96,
+    "retention": 16,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7276,
+    "checked_reads": 28382,
+    "resumed_or_hit": 3211,
+    "hit_tokens": 71256,
+    "cow_copies": 4979,
+    "finished": 3603,
+    "aborts": 158
+   }
+  },
+  {
+   "name": "b8-h2-c2-r-1-n32",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 32,
+    "retention": -1,
+    "checkpoint_align": 2
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 3120,
+    "precopies": 7703,
+    "checked_reads": 23108,
+    "resumed_or_hit": 1704,
+    "hit_tokens": 28178,
+    "finished": 3111,
+    "cow_copies": 974,
+    "aborts": 158
+   }
+  },
+  {
+   "name": "b8-h2-c2-r-1-n96",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 96,
+    "retention": -1,
+    "checkpoint_align": 2
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 3604,
+    "precopies": 7233,
+    "checked_reads": 28000,
+    "resumed_or_hit": 3599,
+    "hit_tokens": 74834,
+    "finished": 4031,
+    "cow_copies": 2612,
+    "aborts": 129
+   }
+  },
+  {
+   "name": "b8-h2-c2-r0-n32",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 32,
+    "retention": 0,
+    "checkpoint_align": 2
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7642,
+    "checked_reads": 22582,
+    "checkpoints": 2870,
+    "finished": 2997,
+    "resumed_or_hit": 1422,
+    "hit_tokens": 22358,
+    "cow_copies": 1076,
+    "aborts": 149
+   }
+  },
+  {
+   "name": "b8-h2-c2-r0-n96",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 96,
+    "retention": 0,
+    "checkpoint_align": 2
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7204,
+    "checked_reads": 27998,
+    "checkpoints": 3511,
+    "finished": 4062,
+    "resumed_or_hit": 3623,
+    "hit_tokens": 75584,
+    "cow_copies": 2944,
+    "aborts": 152
+   }
+  },
+  {
+   "name": "b8-h2-c2-r16-n32",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 32,
+    "retention": 16,
+    "checkpoint_align": 2
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7599,
+    "checked_reads": 22662,
+    "resumed_or_hit": 1478,
+    "hit_tokens": 25502,
+    "checkpoints": 2951,
+    "finished": 3013,
+    "cow_copies": 958,
+    "aborts": 144
+   }
+  },
+  {
+   "name": "b8-h2-c2-r16-n96",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 96,
+    "retention": 16,
+    "checkpoint_align": 2
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7363,
+    "checked_reads": 27827,
+    "resumed_or_hit": 3574,
+    "hit_tokens": 80222,
+    "checkpoints": 3580,
+    "finished": 4069,
+    "cow_copies": 2622,
+    "aborts": 134
+   }
+  },
+  {
+   "name": "b8-h4-c0-r-1-n32",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": -1,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 8644,
+    "checked_reads": 24432,
+    "resumed_or_hit": 1601,
+    "hit_tokens": 27560,
+    "cow_copies": 2122,
+    "finished": 2906,
+    "aborts": 149
+   }
+  },
+  {
+   "name": "b8-h4-c0-r-1-n96",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": -1,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7624,
+    "checked_reads": 28457,
+    "resumed_or_hit": 3390,
+    "hit_tokens": 76432,
+    "cow_copies": 3442,
+    "finished": 3828,
+    "aborts": 145
+   }
+  },
+  {
+   "name": "b8-h4-c0-r0-n32",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 0,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 8508,
+    "checked_reads": 23654,
+    "cow_copies": 2162,
+    "finished": 2773,
+    "resumed_or_hit": 1311,
+    "hit_tokens": 22400,
+    "aborts": 149
+   }
+  },
+  {
+   "name": "b8-h4-c0-r0-n96",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 0,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7807,
+    "checked_reads": 28299,
+    "cow_copies": 3492,
+    "finished": 3739,
+    "resumed_or_hit": 3305,
+    "hit_tokens": 75376,
+    "aborts": 142
+   }
+  },
+  {
+   "name": "b8-h4-c0-r16-n32",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 16,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 8595,
+    "checked_reads": 24290,
+    "resumed_or_hit": 1500,
+    "hit_tokens": 26136,
+    "cow_copies": 2179,
+    "finished": 2900,
+    "aborts": 171
+   }
+  },
+  {
+   "name": "b8-h4-c0-r16-n96",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 16,
+    "checkpoint_align": 0
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7727,
+    "checked_reads": 28410,
+    "resumed_or_hit": 3364,
+    "hit_tokens": 74376,
+    "cow_copies": 3438,
+    "finished": 3791,
+    "aborts": 161
+   }
+  },
+  {
+   "name": "b8-h4-c4-r-1-n32",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": -1,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 2610,
+    "precopies": 7799,
+    "checked_reads": 23221,
+    "resumed_or_hit": 1701,
+    "hit_tokens": 30716,
+    "finished": 3095,
+    "cow_copies": 638,
+    "aborts": 157
+   }
+  },
+  {
+   "name": "b8-h4-c4-r-1-n96",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": -1,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 2661,
+    "precopies": 7375,
+    "checked_reads": 28019,
+    "resumed_or_hit": 3640,
+    "hit_tokens": 80924,
+    "finished": 4093,
+    "cow_copies": 1918,
+    "aborts": 143
+   }
+  },
+  {
+   "name": "b8-h4-c4-r0-n32",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 0,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7699,
+    "checked_reads": 22128,
+    "checkpoints": 2396,
+    "finished": 2897,
+    "resumed_or_hit": 1391,
+    "hit_tokens": 23344,
+    "aborts": 159,
+    "cow_copies": 796
+   }
+  },
+  {
+   "name": "b8-h4-c4-r0-n96",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 0,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7426,
+    "checked_reads": 28011,
+    "checkpoints": 2629,
+    "finished": 4147,
+    "resumed_or_hit": 3652,
+    "hit_tokens": 78724,
+    "cow_copies": 2118,
+    "aborts": 152
+   }
+  },
+  {
+   "name": "b8-h4-c4-r16-n32",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 16,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7678,
+    "checked_reads": 22905,
+    "resumed_or_hit": 1597,
+    "hit_tokens": 28132,
+    "checkpoints": 2575,
+    "finished": 3116,
+    "cow_copies": 782,
+    "aborts": 141
+   }
+  },
+  {
+   "name": "b8-h4-c4-r16-n96",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 16,
+    "checkpoint_align": 4
+   },
+   "seeds": 25,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7482,
+    "checked_reads": 27736,
+    "resumed_or_hit": 3601,
+    "hit_tokens": 78632,
+    "checkpoints": 2683,
+    "finished": 4108,
+    "cow_copies": 2028,
+    "aborts": 144
+   }
+  },
+  {
+   "name": "c00",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 24,
+    "retention": 0,
+    "checkpoint_align": 2,
+    "max_seqs": 6,
+    "max_batched": 128,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 1
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 4360,
+    "preempted": 498,
+    "precopies": 5483,
+    "checked_reads": 14577,
+    "verify_rows": 11207,
+    "postprocess_copies": 2058,
+    "finished": 4373,
+    "resumed_or_hit": 1666,
+    "hit_tokens": 25718,
+    "aborts": 107,
+    "cow_copies": 866
+   }
+  },
+  {
+   "name": "c01",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 8,
+    "num_blocks": 24,
+    "retention": 0,
+    "checkpoint_align": 0,
+    "max_seqs": 3,
+    "max_batched": 32,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 2496,
+    "checked_reads": 16938,
+    "cow_copies": 896,
+    "finished": 1225,
+    "aborts": 104,
+    "resumed_or_hit": 501,
+    "hit_tokens": 10240
+   }
+  },
+  {
+   "name": "c02",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 24,
+    "retention": 0,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 3222,
+    "checked_reads": 14014,
+    "checkpoints": 527,
+    "finished": 473,
+    "resumed_or_hit": 221,
+    "hit_tokens": 5408,
+    "preempted": 160,
+    "aborts": 129,
+    "cow_copies": 68
+   }
+  },
+  {
+   "name": "c03",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 8,
+    "num_blocks": 24,
+    "retention": 0,
+    "checkpoint_align": 0,
+    "max_seqs": 6,
+    "max_batched": 128,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "preempted": 328,
+    "cow_copies": 3127,
+    "precopies": 5425,
+    "checked_reads": 14526,
+    "verify_rows": 8005,
+    "finished": 4500,
+    "resumed_or_hit": 1532,
+    "hit_tokens": 28224,
+    "postprocess_copies": 1189,
+    "aborts": 131
+   }
+  },
+  {
+   "name": "c04",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": -1,
+    "checkpoint_align": 0,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 1
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 1422,
+    "checked_reads": 9538,
+    "resumed_or_hit": 332,
+    "hit_tokens": 7288,
+    "cow_copies": 748,
+    "verify_rows": 8293,
+    "postprocess_copies": 747,
+    "finished": 488,
+    "aborts": 123
+   }
+  },
+  {
+   "name": "c05",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 32,
+    "retention": 0,
+    "checkpoint_align": 0,
+    "max_seqs": 6,
+    "max_batched": 32,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 4408,
+    "checked_reads": 21331,
+    "cow_copies": 946,
+    "resumed_or_hit": 475,
+    "hit_tokens": 11282,
+    "preempted": 603,
+    "finished": 771,
+    "aborts": 126
+   }
+  },
+  {
+   "name": "c06",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 48,
+    "retention": -1,
+    "checkpoint_align": 2,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 3671,
+    "precopies": 7977,
+    "checked_reads": 12635,
+    "resumed_or_hit": 2588,
+    "hit_tokens": 47896,
+    "verify_rows": 6563,
+    "postprocess_copies": 2050,
+    "finished": 3683,
+    "cow_copies": 1476,
+    "aborts": 110
+   }
+  },
+  {
+   "name": "c07",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": -1,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 32,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 2
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 2030,
+    "precopies": 9750,
+    "checked_reads": 17050,
+    "verify_rows": 15021,
+    "postprocess_copies": 7476,
+    "aborts": 123,
+    "finished": 1202,
+    "resumed_or_hit": 651,
+    "hit_tokens": 13560
+   }
+  },
+  {
+   "name": "c08",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": -1,
+    "checkpoint_align": 0,
+    "max_seqs": 3,
+    "max_batched": 32,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 6967,
+    "checked_reads": 8863,
+    "preempted": 627,
+    "verify_rows": 6146,
+    "postprocess_copies": 3840,
+    "resumed_or_hit": 667,
+    "hit_tokens": 15444,
+    "finished": 1244,
+    "aborts": 119
+   }
+  },
+  {
+   "name": "c09",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 2,
+    "num_blocks": 48,
+    "retention": -1,
+    "checkpoint_align": 2,
+    "max_seqs": 6,
+    "max_batched": 128,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 2861,
+    "resumed_or_hit": 1820,
+    "hit_tokens": 33036,
+    "cow_copies": 1986,
+    "precopies": 3821,
+    "checked_reads": 34747,
+    "finished": 2735,
+    "aborts": 111
+   }
+  },
+  {
+   "name": "c10",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 24,
+    "retention": 8,
+    "checkpoint_align": 4,
+    "max_seqs": 6,
+    "max_batched": 16,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 775,
+    "precopies": 2240,
+    "checked_reads": 6781,
+    "resumed_or_hit": 186,
+    "hit_tokens": 3780,
+    "preempted": 248,
+    "finished": 233,
+    "aborts": 102
+   }
+  },
+  {
+   "name": "c11",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 2,
+    "num_blocks": 48,
+    "retention": 32,
+    "checkpoint_align": 2,
+    "max_seqs": 6,
+    "max_batched": 16,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 2568,
+    "checked_reads": 8869,
+    "checkpoints": 1298,
+    "verify_rows": 6928,
+    "postprocess_copies": 1048,
+    "finished": 1406,
+    "aborts": 102,
+    "resumed_or_hit": 991,
+    "hit_tokens": 19656,
+    "cow_copies": 1110
+   }
+  },
+  {
+   "name": "c12",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 0,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 32,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 5099,
+    "checked_reads": 15869,
+    "checkpoints": 2772,
+    "finished": 3422,
+    "resumed_or_hit": 1897,
+    "hit_tokens": 31904,
+    "cow_copies": 1080,
+    "aborts": 120
+   }
+  },
+  {
+   "name": "c13",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 0,
+    "checkpoint_align": 4,
+    "max_seqs": 6,
+    "max_batched": 32,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 5261,
+    "checked_reads": 17178,
+    "checkpoints": 2579,
+    "verify_rows": 13939,
+    "preempted": 208,
+    "postprocess_copies": 2157,
+    "finished": 2814,
+    "resumed_or_hit": 942,
+    "hit_tokens": 17744,
+    "cow_copies": 808,
+    "aborts": 104
+   }
+  },
+  {
+   "name": "c14",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 48,
+    "retention": 16,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 128,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 2638,
+    "precopies": 7025,
+    "checked_reads": 16334,
+    "verify_rows": 13870,
+    "postprocess_copies": 4357,
+    "finished": 2770,
+    "resumed_or_hit": 1365,
+    "hit_tokens": 24064,
+    "cow_copies": 732,
+    "aborts": 112,
+    "preempted": 5
+   }
+  },
+  {
+   "name": "c15",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 0,
+    "checkpoint_align": 0,
+    "max_seqs": 3,
+    "max_batched": 128,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 5436,
+    "checked_reads": 16362,
+    "cow_copies": 2272,
+    "finished": 2930,
+    "resumed_or_hit": 1655,
+    "hit_tokens": 28204,
+    "aborts": 123
+   }
+  },
+  {
+   "name": "c16",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 24,
+    "retention": -1,
+    "checkpoint_align": 4,
+    "max_seqs": 6,
+    "max_batched": 16,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 1
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 1753,
+    "checked_reads": 8478,
+    "resumed_or_hit": 475,
+    "hit_tokens": 8876,
+    "checkpoints": 748,
+    "verify_rows": 7231,
+    "postprocess_copies": 652,
+    "aborts": 127,
+    "finished": 907,
+    "cow_copies": 382
+   }
+  },
+  {
+   "name": "c17",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 8,
+    "num_blocks": 96,
+    "retention": 0,
+    "checkpoint_align": 0,
+    "max_seqs": 6,
+    "max_batched": 128,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 2
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "cow_copies": 2189,
+    "precopies": 6384,
+    "checked_reads": 35017,
+    "verify_rows": 31065,
+    "postprocess_copies": 3827,
+    "finished": 2541,
+    "resumed_or_hit": 1963,
+    "hit_tokens": 52632,
+    "aborts": 125
+   }
+  },
+  {
+   "name": "c18",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 0,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 128,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 2135,
+    "precopies": 4195,
+    "checked_reads": 17451,
+    "verify_rows": 14752,
+    "postprocess_copies": 2253,
+    "finished": 2881,
+    "aborts": 124,
+    "resumed_or_hit": 2537,
+    "hit_tokens": 62212,
+    "cow_copies": 2758
+   }
+  },
+  {
+   "name": "c19",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 16,
+    "checkpoint_align": 0,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 4506,
+    "checked_reads": 16530,
+    "resumed_or_hit": 513,
+    "hit_tokens": 9368,
+    "cow_copies": 854,
+    "finished": 1086,
+    "aborts": 132,
+    "preempted": 1
+   }
+  },
+  {
+   "name": "c20",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 48,
+    "retention": 0,
+    "checkpoint_align": 0,
+    "max_seqs": 3,
+    "max_batched": 128,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 8233,
+    "checked_reads": 16369,
+    "finished": 3075,
+    "resumed_or_hit": 1731,
+    "hit_tokens": 28064,
+    "aborts": 126,
+    "preempted": 1
+   }
+  },
+  {
+   "name": "c21",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 48,
+    "retention": -1,
+    "checkpoint_align": 0,
+    "max_seqs": 6,
+    "max_batched": 128,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 10786,
+    "checked_reads": 23963,
+    "verify_rows": 17002,
+    "cow_copies": 2321,
+    "postprocess_copies": 5266,
+    "preempted": 904,
+    "finished": 3386,
+    "resumed_or_hit": 1691,
+    "hit_tokens": 33712,
+    "aborts": 100
+   }
+  },
+  {
+   "name": "c22",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 8,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 32,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 1293,
+    "precopies": 5772,
+    "checked_reads": 17436,
+    "finished": 1346,
+    "resumed_or_hit": 1048,
+    "hit_tokens": 21168,
+    "aborts": 137
+   }
+  },
+  {
+   "name": "c23",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": -1,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 128,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 2499,
+    "resumed_or_hit": 3433,
+    "hit_tokens": 76732,
+    "precopies": 5025,
+    "checked_reads": 17414,
+    "finished": 3811,
+    "aborts": 118,
+    "cow_copies": 2074
+   }
+  },
+  {
+   "name": "c24",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 48,
+    "retention": 0,
+    "checkpoint_align": 0,
+    "max_seqs": 6,
+    "max_batched": 128,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 2
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 14236,
+    "checked_reads": 29104,
+    "verify_rows": 14723,
+    "cow_copies": 5447,
+    "postprocess_copies": 3639,
+    "finished": 7129,
+    "resumed_or_hit": 3788,
+    "hit_tokens": 65608,
+    "preempted": 172,
+    "aborts": 113
+   }
+  },
+  {
+   "name": "c25",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 8,
+    "num_blocks": 32,
+    "retention": -1,
+    "checkpoint_align": 0,
+    "max_seqs": 6,
+    "max_batched": 128,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 2
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "preempted": 834,
+    "cow_copies": 1157,
+    "precopies": 4612,
+    "checked_reads": 23392,
+    "verify_rows": 20448,
+    "resumed_or_hit": 777,
+    "hit_tokens": 20504,
+    "postprocess_copies": 2531,
+    "finished": 1671,
+    "aborts": 122
+   }
+  },
+  {
+   "name": "c26",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 2,
+    "num_blocks": 96,
+    "retention": 0,
+    "checkpoint_align": 0,
+    "max_seqs": 3,
+    "max_batched": 128,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 1
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "cow_copies": 8114,
+    "precopies": 2880,
+    "checked_reads": 17444,
+    "verify_rows": 9974,
+    "finished": 3890,
+    "postprocess_copies": 859,
+    "resumed_or_hit": 3579,
+    "hit_tokens": 77604,
+    "aborts": 115
+   }
+  },
+  {
+   "name": "c27",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 8,
+    "num_blocks": 24,
+    "retention": 0,
+    "checkpoint_align": 8,
+    "max_seqs": 6,
+    "max_batched": 32,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 3869,
+    "checked_reads": 12785,
+    "checkpoints": 1730,
+    "verify_rows": 10543,
+    "preempted": 330,
+    "postprocess_copies": 1602,
+    "finished": 2164,
+    "aborts": 99,
+    "resumed_or_hit": 686,
+    "hit_tokens": 13248,
+    "cow_copies": 388
+   }
+  },
+  {
+   "name": "c28",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 48,
+    "retention": -1,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 2
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 2986,
+    "precopies": 7663,
+    "checked_reads": 13749,
+    "resumed_or_hit": 2824,
+    "hit_tokens": 51844,
+    "verify_rows": 7905,
+    "postprocess_copies": 1933,
+    "finished": 3809,
+    "aborts": 111,
+    "cow_copies": 1206
+   }
+  },
+  {
+   "name": "c29",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": -1,
+    "checkpoint_align": 0,
+    "max_seqs": 3,
+    "max_batched": 32,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 5818,
+    "checked_reads": 13162,
+    "cow_copies": 717,
+    "verify_rows": 10071,
+    "postprocess_copies": 3163,
+    "finished": 1044,
+    "resumed_or_hit": 575,
+    "hit_tokens": 15292,
+    "preempted": 535,
+    "aborts": 120
+   }
+  },
+  {
+   "name": "c30",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 0,
+    "checkpoint_align": 0,
+    "max_seqs": 6,
+    "max_batched": 128,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 2
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "cow_copies": 14946,
+    "precopies": 7554,
+    "checked_reads": 33950,
+    "verify_rows": 19029,
+    "finished": 9146,
+    "postprocess_copies": 2172,
+    "resumed_or_hit": 8010,
+    "hit_tokens": 177808,
+    "aborts": 117
+   }
+  },
+  {
+   "name": "c31",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 0,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 32,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7677,
+    "checked_reads": 17182,
+    "checkpoints": 1902,
+    "verify_rows": 13746,
+    "postprocess_copies": 4236,
+    "finished": 2742,
+    "resumed_or_hit": 2266,
+    "hit_tokens": 52788,
+    "aborts": 109,
+    "cow_copies": 1258
+   }
+  },
+  {
+   "name": "c32",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 2,
+    "num_blocks": 24,
+    "retention": 0,
+    "checkpoint_align": 0,
+    "max_seqs": 6,
+    "max_batched": 16,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 1
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 1362,
+    "checked_reads": 8939,
+    "cow_copies": 729,
+    "verify_rows": 7686,
+    "postprocess_copies": 707,
+    "aborts": 126,
+    "finished": 446,
+    "resumed_or_hit": 238,
+    "hit_tokens": 4474,
+    "preempted": 12
+   }
+  },
+  {
+   "name": "c33",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 2,
+    "num_blocks": 32,
+    "retention": -1,
+    "checkpoint_align": 2,
+    "max_seqs": 3,
+    "max_batched": 128,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 1
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 1214,
+    "precopies": 2183,
+    "checked_reads": 17252,
+    "verify_rows": 16505,
+    "postprocess_copies": 1543,
+    "finished": 1019,
+    "aborts": 119,
+    "resumed_or_hit": 462,
+    "hit_tokens": 8386,
+    "cow_copies": 512
+   }
+  },
+  {
+   "name": "c34",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 0,
+    "checkpoint_align": 0,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 8827,
+    "checked_reads": 16879,
+    "finished": 3096,
+    "resumed_or_hit": 2575,
+    "hit_tokens": 49820,
+    "aborts": 112
+   }
+  },
+  {
+   "name": "c35",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 48,
+    "retention": 0,
+    "checkpoint_align": 2,
+    "max_seqs": 6,
+    "max_batched": 32,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 1
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7095,
+    "checked_reads": 25975,
+    "checkpoints": 1638,
+    "verify_rows": 23194,
+    "resumed_or_hit": 743,
+    "hit_tokens": 15314,
+    "cow_copies": 332,
+    "postprocess_copies": 4346,
+    "finished": 1444,
+    "preempted": 560,
+    "aborts": 114
+   }
+  },
+  {
+   "name": "c36",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 16,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 128,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 2428,
+    "precopies": 4943,
+    "checked_reads": 17402,
+    "finished": 3789,
+    "resumed_or_hit": 3398,
+    "hit_tokens": 75536,
+    "aborts": 117,
+    "cow_copies": 1948
+   }
+  },
+  {
+   "name": "c37",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 8,
+    "num_blocks": 24,
+    "retention": 0,
+    "checkpoint_align": 8,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 2209,
+    "checked_reads": 9082,
+    "checkpoints": 898,
+    "finished": 1967,
+    "resumed_or_hit": 1170,
+    "hit_tokens": 22784,
+    "cow_copies": 928,
+    "aborts": 117
+   }
+  },
+  {
+   "name": "c38",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": -1,
+    "checkpoint_align": 0,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 1300,
+    "checked_reads": 14306,
+    "resumed_or_hit": 533,
+    "hit_tokens": 13976,
+    "cow_copies": 907,
+    "finished": 498,
+    "aborts": 147
+   }
+  },
+  {
+   "name": "c39",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 24,
+    "retention": 0,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 128,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 1
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 1481,
+    "precopies": 3508,
+    "checked_reads": 12977,
+    "verify_rows": 11734,
+    "postprocess_copies": 2137,
+    "finished": 1473,
+    "aborts": 108,
+    "resumed_or_hit": 604,
+    "hit_tokens": 13232,
+    "preempted": 456,
+    "cow_copies": 168
+   }
+  },
+  {
+   "name": "c40",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 48,
+    "retention": 0,
+    "checkpoint_align": 4,
+    "max_seqs": 6,
+    "max_batched": 32,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 8618,
+    "checked_reads": 11907,
+    "checkpoints": 828,
+    "verify_rows": 9907,
+    "postprocess_copies": 6140,
+    "preempted": 728,
+    "resumed_or_hit": 648,
+    "hit_tokens": 17408,
+    "aborts": 113,
+    "finished": 991
+   }
+  },
+  {
+   "name": "c41",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 8,
+    "num_blocks": 96,
+    "retention": 0,
+    "checkpoint_align": 8,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 1
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 2243,
+    "checked_reads": 13284,
+    "checkpoints": 472,
+    "verify_rows": 11807,
+    "postprocess_copies": 1067,
+    "finished": 1438,
+    "aborts": 110,
+    "resumed_or_hit": 1241,
+    "hit_tokens": 33128,
+    "cow_copies": 814
+   }
+  },
+  {
+   "name": "c42",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": 0,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 32,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 5409,
+    "checked_reads": 13888,
+    "checkpoints": 4401,
+    "verify_rows": 9151,
+    "finished": 5111,
+    "postprocess_copies": 1325,
+    "resumed_or_hit": 2796,
+    "hit_tokens": 49360,
+    "cow_copies": 2832,
+    "aborts": 107
+   }
+  },
+  {
+   "name": "c43",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 2,
+    "num_blocks": 48,
+    "retention": 0,
+    "checkpoint_align": 0,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 2
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 2155,
+    "checked_reads": 10385,
+    "cow_copies": 2150,
+    "verify_rows": 7581,
+    "postprocess_copies": 914,
+    "finished": 1234,
+    "aborts": 112,
+    "resumed_or_hit": 939,
+    "hit_tokens": 19724
+   }
+  },
+  {
+   "name": "c44",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 32,
+    "checkpoint_align": 0,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 1
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 1772,
+    "checked_reads": 13583,
+    "cow_copies": 1225,
+    "verify_rows": 12105,
+    "postprocess_copies": 1133,
+    "aborts": 126,
+    "finished": 716,
+    "resumed_or_hit": 686,
+    "hit_tokens": 18640
+   }
+  },
+  {
+   "name": "c45",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": -1,
+    "checkpoint_align": 4,
+    "max_seqs": 6,
+    "max_batched": 16,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 1601,
+    "precopies": 8295,
+    "checked_reads": 16770,
+    "resumed_or_hit": 1989,
+    "hit_tokens": 43368,
+    "verify_rows": 12282,
+    "postprocess_copies": 3877,
+    "finished": 2411,
+    "cow_copies": 932,
+    "aborts": 118
+   }
+  },
+  {
+   "name": "c46",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": -1,
+    "checkpoint_align": 0,
+    "max_seqs": 3,
+    "max_batched": 32,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 2
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 10125,
+    "checked_reads": 17091,
+    "verify_rows": 14346,
+    "postprocess_copies": 7178,
+    "aborts": 103,
+    "finished": 1178,
+    "resumed_or_hit": 606,
+    "hit_tokens": 12288,
+    "preempted": 2
+   }
+  },
+  {
+   "name": "c47",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 24,
+    "retention": 0,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 2
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 2782,
+    "checked_reads": 7214,
+    "checkpoints": 1710,
+    "verify_rows": 4580,
+    "postprocess_copies": 546,
+    "finished": 2250,
+    "resumed_or_hit": 1142,
+    "hit_tokens": 20512,
+    "cow_copies": 1142,
+    "aborts": 97
+   }
+  },
+  {
+   "name": "c48",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 48,
+    "retention": 0,
+    "checkpoint_align": 0,
+    "max_seqs": 6,
+    "max_batched": 16,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 2
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7610,
+    "checked_reads": 17619,
+    "verify_rows": 11144,
+    "cow_copies": 2205,
+    "postprocess_copies": 2833,
+    "finished": 1846,
+    "resumed_or_hit": 1001,
+    "hit_tokens": 16740,
+    "aborts": 108,
+    "preempted": 3
+   }
+  },
+  {
+   "name": "c49",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 24,
+    "retention": -1,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 32,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 1
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 3828,
+    "resumed_or_hit": 2162,
+    "hit_tokens": 38212,
+    "precopies": 4017,
+    "checked_reads": 14615,
+    "verify_rows": 10999,
+    "finished": 4278,
+    "postprocess_copies": 934,
+    "cow_copies": 1936,
+    "aborts": 133
+   }
+  },
+  {
+   "name": "c50",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 24,
+    "retention": 0,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 32,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 3177,
+    "checked_reads": 15478,
+    "checkpoints": 3172,
+    "finished": 3577,
+    "resumed_or_hit": 1904,
+    "hit_tokens": 33864,
+    "cow_copies": 1924,
+    "aborts": 125
+   }
+  },
+  {
+   "name": "c51",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 24,
+    "retention": 8,
+    "checkpoint_align": 0,
+    "max_seqs": 6,
+    "max_batched": 32,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 2
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 2174,
+    "checked_reads": 3460,
+    "preempted": 372,
+    "resumed_or_hit": 253,
+    "hit_tokens": 7884,
+    "verify_rows": 2721,
+    "postprocess_copies": 1316,
+    "finished": 230,
+    "aborts": 56
+   }
+  },
+  {
+   "name": "c52",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 24,
+    "retention": 0,
+    "checkpoint_align": 0,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 1
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 5266,
+    "checked_reads": 13598,
+    "verify_rows": 9005,
+    "cow_copies": 1227,
+    "postprocess_copies": 1668,
+    "finished": 1148,
+    "resumed_or_hit": 443,
+    "hit_tokens": 8146,
+    "preempted": 233,
+    "aborts": 124
+   }
+  },
+  {
+   "name": "c53",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": -1,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 32,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 1
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "checkpoints": 2525,
+    "precopies": 4741,
+    "checked_reads": 16217,
+    "resumed_or_hit": 685,
+    "hit_tokens": 12012,
+    "verify_rows": 14124,
+    "postprocess_copies": 2644,
+    "finished": 1765,
+    "aborts": 122,
+    "cow_copies": 330,
+    "preempted": 36
+   }
+  },
+  {
+   "name": "c54",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 24,
+    "retention": -1,
+    "checkpoint_align": 0,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 2
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 6638,
+    "checked_reads": 12190,
+    "resumed_or_hit": 995,
+    "hit_tokens": 16480,
+    "cow_copies": 2292,
+    "verify_rows": 4935,
+    "postprocess_copies": 1230,
+    "finished": 2401,
+    "preempted": 75,
+    "aborts": 94
+   }
+  },
+  {
+   "name": "c55",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 8,
+    "num_blocks": 24,
+    "retention": 32,
+    "checkpoint_align": 0,
+    "max_seqs": 6,
+    "max_batched": 128,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "preempted": 666,
+    "cow_copies": 844,
+    "precopies": 3192,
+    "checked_reads": 13230,
+    "verify_rows": 11221,
+    "postprocess_copies": 1711,
+    "finished": 1110,
+    "resumed_or_hit": 628,
+    "hit_tokens": 15344,
+    "aborts": 120
+   }
+  },
+  {
+   "name": "c56",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 2,
+    "num_blocks": 32,
+    "retention": -1,
+    "checkpoint_align": 2,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 24,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 2429,
+    "checked_reads": 7842,
+    "resumed_or_hit": 708,
+    "hit_tokens": 13566,
+    "checkpoints": 1144,
+    "verify_rows": 6096,
+    "postprocess_copies": 916,
+    "finished": 1194,
+    "aborts": 116,
+    "cow_copies": 658
+   }
+  },
+  {
+   "name": "c57",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 2,
+    "num_blocks": 24,
+    "retention": -1,
+    "checkpoint_align": 2,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 1
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 2537,
+    "checked_reads": 7848,
+    "resumed_or_hit": 1141,
+    "hit_tokens": 20704,
+    "checkpoints": 1955,
+    "verify_rows": 5351,
+    "finished": 2133,
+    "postprocess_copies": 482,
+    "cow_copies": 1132,
+    "aborts": 118
+   }
+  },
+  {
+   "name": "c58",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 2,
+    "num_blocks": 24,
+    "retention": 0,
+    "checkpoint_align": 2,
+    "max_seqs": 6,
+    "max_batched": 16,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 2
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 1664,
+    "checked_reads": 7967,
+    "checkpoints": 624,
+    "verify_rows": 7076,
+    "postprocess_copies": 883,
+    "finished": 590,
+    "resumed_or_hit": 279,
+    "hit_tokens": 5376,
+    "cow_copies": 316,
+    "aborts": 110,
+    "preempted": 13
+   }
+  },
+  {
+   "name": "c59",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 8,
+    "num_blocks": 24,
+    "retention": -1,
+    "checkpoint_align": 0,
+    "max_seqs": 3,
+    "max_batched": 32,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 2
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 5222,
+    "checked_reads": 14677,
+    "cow_copies": 2870,
+    "verify_rows": 8275,
+    "finished": 4047,
+    "postprocess_copies": 956,
+    "resumed_or_hit": 1794,
+    "hit_tokens": 32912,
+    "aborts": 115
+   }
+  },
+  {
+   "name": "c60",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 2,
+    "num_blocks": 48,
+    "retention": -1,
+    "checkpoint_align": 0,
+    "max_seqs": 6,
+    "max_batched": 32,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 3
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 9010,
+    "checked_reads": 20982,
+    "cow_copies": 1676,
+    "verify_rows": 15606,
+    "resumed_or_hit": 822,
+    "hit_tokens": 18100,
+    "postprocess_copies": 4797,
+    "preempted": 613,
+    "finished": 1581,
+    "aborts": 112
+   }
+  },
+  {
+   "name": "c61",
+   "args": {
+    "block_size": 8,
+    "hash_block_size": 4,
+    "num_blocks": 48,
+    "retention": 0,
+    "checkpoint_align": 4,
+    "max_seqs": 6,
+    "max_batched": 16,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 7799,
+    "checked_reads": 20953,
+    "checkpoints": 2851,
+    "finished": 4016,
+    "resumed_or_hit": 2790,
+    "hit_tokens": 53016,
+    "cow_copies": 1596,
+    "aborts": 111
+   }
+  },
+  {
+   "name": "c62",
+   "args": {
+    "block_size": 16,
+    "hash_block_size": 4,
+    "num_blocks": 32,
+    "retention": -1,
+    "checkpoint_align": 4,
+    "max_seqs": 3,
+    "max_batched": 16,
+    "max_tokens": 48,
+    "max_prompt": 40,
+    "spec_k": 0
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 1184,
+    "checked_reads": 10593,
+    "resumed_or_hit": 319,
+    "hit_tokens": 6888,
+    "checkpoints": 387,
+    "finished": 391,
+    "aborts": 129,
+    "cow_copies": 290
+   }
+  },
+  {
+   "name": "c63",
+   "args": {
+    "block_size": 4,
+    "hash_block_size": 4,
+    "num_blocks": 96,
+    "retention": 0,
+    "checkpoint_align": 0,
+    "max_seqs": 6,
+    "max_batched": 128,
+    "max_tokens": 8,
+    "max_prompt": 40,
+    "spec_k": 2
+   },
+   "seeds": 20,
+   "steps": 300,
+   "mismatches": 0,
+   "totals": {
+    "precopies": 25488,
+    "checked_reads": 32940,
+    "verify_rows": 17602,
+    "finished": 8563,
+    "postprocess_copies": 8805,
+    "resumed_or_hit": 6375,
+    "hit_tokens": 119432,
+    "aborts": 107,
+    "preempted": 1
+   }
+  }
+ ]
+}

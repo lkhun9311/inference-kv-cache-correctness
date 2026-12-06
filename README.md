@@ -6,7 +6,7 @@ The checks drive the engine's real manager code on CPU, with no GPU and no model
 ## Limits first
 
 - Only vLLM's `KVCacheManager` is covered so far. Hugging Face transformers continuous batching is next ([#3](https://github.com/lkhun9311/inference-kv-cache-correctness/issues/3)); nothing here says anything about it or about SGLang yet.
-- The scheduler around the manager is simulated. It follows vLLM's `Scheduler` on the points listed in the chapter README, and it can still produce an input the real scheduler never would, so a finding is reduced to a reproduction before it is reported.
+- In `swa-block-lifetime/`, the scheduler around the manager is simulated. It follows vLLM's `Scheduler` on the points listed in the chapter README, and it can still produce an input the real scheduler never would, so a finding is reduced to a reproduction before it is reported.
 - A clean run means no mismatch on the paths the fuzzer reached, not that the manager is correct.
   Each chapter lists what it does not reach.
 
@@ -15,6 +15,7 @@ The checks drive the engine's real manager code on CPU, with no GPU and no model
 | Directory | Engine | Question |
 |---|---|---|
 | [`swa-block-lifetime/`](swa-block-lifetime/) | vLLM | With full attention and sliding-window attention sharing one cache, does any step read a freed, null or overwritten block? |
+| [`mamba-state/`](mamba-state/) | vLLM | In a hybrid attention + Mamba model with prefix caching, does any forward start from a recurrent state other than its own prefix's? Runs the real scheduler. No mismatch so far |
 
 ## Findings
 
