@@ -58,6 +58,25 @@ jobs:
           torch=$(grep -oE '^torch==[0-9.]+' vllm-src/requirements/cpu.txt | head -1)
           pip install "${torch}+cpu" --index-url https://download.pytorch.org/whl/cpu
           pip install -r vllm-src/requirements/common.txt pytest
-      - run: pytest -q -p no:cacheprovider tests
+      - run: pytest -q -p no:cacheprovider tests/test_oracle.py
         env:
           VLLM_SRC: ${{ github.workspace }}/vllm-src
+
+  hf-cb:
+    permissions:
+      contents: read
+    name: oracle against transformers 5.23.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # psutil is needed: without it the CPU memory breakdown is 0 and the cache refuses to size itself.
+      - run: |
+          pip install "torch==2.14.0+cpu" --index-url https://download.pytorch.org/whl/cpu
+          pip install "transformers==5.23.0" psutil pytest
+      - run: pytest -q -p no:cacheprovider tests/test_hf_cb_oracle.py
