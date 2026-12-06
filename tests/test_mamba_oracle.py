@@ -70,7 +70,11 @@ def test_injected_defect_is_caught(mutation, args, message):
 
 @pytest.mark.parametrize(
     "args",
-    [["--seeds", "0"], ["--block-size", "8", "--hash-block-size", "3"]],
+    [
+        ["--seeds", "0"],
+        ["--block-size", "8", "--hash-block-size", "3"],
+        ["--async", "--spec-k", "2"],
+    ],
 )
 def test_bad_arguments_are_rejected(args):
     src = vllm_src()
@@ -102,3 +106,13 @@ def test_offload_on_main_reproduces_vllm_59409():
     assert all("reads temporal state" in e for e in s["errors"]), s["errors"]
     code, s = run(*args, "--drain-first")
     assert (code, s["mismatches"]) == (0, 0), s["errors"]
+
+
+def test_async_run_is_clean_and_runs_ahead_of_the_scheduler():
+    code, s = run(
+        "--seeds", "4", "--steps", "200", "--async", "--block-size", "8",
+        "--hash-block-size", "4", "--checkpoint-align", "4",
+    )
+    assert (code, s["mismatches"]) == (0, 0), s["errors"]
+    # Rows whose input the scheduler has not seen show the output lag is modeled.
+    assert s["totals"].get("rows_ahead_of_scheduler", 0) > 0, s["totals"]

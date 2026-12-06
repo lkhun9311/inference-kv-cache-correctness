@@ -4,7 +4,7 @@ Does any forward step in a hybrid (full attention + Mamba) model start from a re
 
 ## Limits first
 
-- Synchronous scheduling only. Async scheduling and pipeline parallelism are not modeled.
+- Async scheduling is modeled without speculative decoding only: with drafts, the worker corrects its computed count on the GPU, which is not modeled. Pipeline parallelism is not modeled.
 - The only KV connector modeled is `OffloadingConnector` with its CPU tier, one GPU block per chunk, and transfers that complete in the step they start. Sync loads are left off because of the known [vllm#70632](https://github.com/vllm-project/vllm/issues/70632).
 - The worker side is a model of vLLM's V2 GPU model runner (`mamba_hybrid.py`, `mamba_utils.py`), written by reading that code. A modeling error can hide a defect or report a false one, so a finding is reduced to a reproduction before it is reported.
 - ReplaySSM trackers and DCP are not modeled.
@@ -28,6 +28,9 @@ On main, that happens at the next step's `pre_forward`, after the step zeroed an
 It also writes CPU chunks back into each async load's destination blocks after the forward.
 `--drain-first` submits stores before the step's writes instead, as [vllm#59410](https://github.com/vllm-project/vllm/pull/59410) proposes.
 
+With `--async`, the real `AsyncScheduler` schedules step k+1 before it sees step k's output, as the engine does.
+The worker keeps its own token list per request and runs the steps in order, as the GPU does.
+
 Block sizes, hash size and hit alignment are resolved with the functions `EngineCore` uses, so the scheduler, the request hasher and the connector agree.
 
 A shadow keeps, for every physical block, the token prefix its temporal (SSM) state summarizes.
@@ -39,18 +42,19 @@ The workload mixes shared-prefix prompts, follow-up turns that extend a finished
 
 ## Results at vLLM `77b6d4ea22`
 
-No mismatch in 112 configurations and 2,240 seeds of 300 steps ([`results/sweep-77b6d4ea22.json`](results/sweep-77b6d4ea22.json)).
+No mismatch in 141 configurations and 2,820 seeds of 300 steps ([`results/sweep-77b6d4ea22.json`](results/sweep-77b6d4ea22.json)).
 The configurations vary the Mamba and hash block sizes (sub-block hits), the retention interval (sparse, dense and segmented), prefill checkpoints, 0 to 3 draft tokens, block pressure and batch size.
-48 of them add the CPU offload tier with `--drain-first`.
+48 of them add the CPU offload tier with `--drain-first`, and 29 rerun the configurations without drafts under `--async`.
 
-| | Without connector (64 configs) | With offload (48 configs) |
-|---|---|---|
-| Checked reads | 984,361 | 684,504 |
-| Preemptions | 17,595 | 16,772 |
-| Copy-on-write copies | 89,062 | 39,864 |
-| Postprocess copies | 113,218 | 90,725 |
-| Prefill checkpoints | 72,874 | 44,810 |
-| Mamba states loaded from the CPU tier | | 67,727 |
+| | Without connector (64 configs) | With offload (48 configs) | Async (29 configs) |
+|---|---|---|---|
+| Checked reads | 984,361 | 684,504 | 442,486 |
+| Preemptions | 17,595 | 16,772 | 7,273 |
+| Copy-on-write copies | 89,062 | 39,864 | 22,292 |
+| Postprocess copies | 113,218 | 90,725 | |
+| Prefill checkpoints | 72,874 | 44,810 | 26,233 |
+| Mamba states loaded from the CPU tier | | 67,727 | 7,500 |
+| Rows the worker ran ahead of the scheduler's output | | | 358,769 |
 
 ## Known defects it reaches
 

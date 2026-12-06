@@ -38,6 +38,7 @@ from vllm.v1.core.kv_cache_utils import (
     resolve_cache_hit_alignment_tokens,
     resolve_kv_cache_block_sizes,
 )
+from vllm.v1.core.sched.async_scheduler import AsyncScheduler
 from vllm.v1.core.sched.scheduler import Scheduler
 from vllm.v1.core.single_type_kv_cache_manager import MambaManager
 from vllm.v1.kv_cache_interface import (
@@ -75,6 +76,7 @@ class Config:
     offload: bool = False  # OffloadingConnector with a CPU tier
     drain_first: bool = False  # submit stores before zeroing, as vllm#59410 proposes
     cpu_bytes: int = 64 * 4096
+    async_sched: bool = False  # AsyncScheduler: output k is processed after scheduling k+1
     reset_p: float = 0.01  # chance per step of reset_prefix_cache(reset_running_requests=True)
 
 
@@ -87,6 +89,7 @@ class Worker:
     tables: dict = field(default_factory=dict)  # req_id -> list[int] (Mamba group)
     state_idx: dict = field(default_factory=dict)  # req_id -> running column
     acc: dict = field(default_factory=dict)  # req_id -> num_accepted_tokens
+    seq: dict = field(default_factory=dict)  # req_id -> tokens the worker has, inputs included
     ssm: dict = field(default_factory=dict)  # block_id -> token prefix
     conv: dict = field(default_factory=dict)  # block_id -> (tokens, base)
     stats: dict = field(default_factory=dict)
@@ -194,7 +197,10 @@ def make_scheduler(cfg: Config) -> Scheduler:
     kv_cache_config.cache_hit_alignment_tokens = resolve_cache_hit_alignment_tokens(
         kv_cache_config, vllm_config, sched_bs, hash_bs
     )
-    return Scheduler(
+    if cfg.async_sched:
+        vllm_config.scheduler_config.async_scheduling = True
+    cls = AsyncScheduler if cfg.async_sched else Scheduler
+    return cls(
         vllm_config=vllm_config,
         kv_cache_config=kv_cache_config,
         structured_output_manager=StructuredOutputManager(vllm_config),
@@ -232,7 +238,6 @@ def apply_output(
     sched: Scheduler,
     w: Worker,
     out,
-    tokens: dict,
     mutate: str | None = None,
     conn: "OffloadSim | None" = None,
 ) -> dict:
@@ -251,12 +256,15 @@ def apply_output(
         w.tables.pop(rid, None)
         w.state_idx.pop(rid, None)
         w.acc.pop(rid, None)
+        w.seq.pop(rid, None)
     if out.preempted_req_ids:
         w.stats["preempted"] = w.stats.get("preempted", 0) + len(out.preempted_req_ids)
 
     computed: dict[str, int] = {}
     for nr in out.scheduled_new_reqs:
         w.tables[nr.req_id] = list(nr.block_ids[g])
+        # A new or resumed request brings the tokens the scheduler has committed.
+        w.seq[nr.req_id] = list(nr.prefill_token_ids)
         # add_request seeds the running column from the resumed position.
         w.state_idx[nr.req_id] = (nr.num_computed_tokens - 1) // B
         w.acc[nr.req_id] = 1
@@ -335,7 +343,7 @@ def apply_output(
         d = w.state_idx[rid]
         bias = w.acc[rid] - 1
         drafts = list(spec.get(rid, ()))
-        seq = tuple(tokens[rid]) + tuple(drafts)
+        seq = tuple(w.seq[rid]) + tuple(drafts)
         if c > 0:
             want = seq[:c]
             got = w.ssm.get(col(rid, d + bias), GARBAGE)
@@ -526,13 +534,35 @@ class OffloadSim:
         )
 
 
-MUTATIONS = ("skip_precopy", "skip_postprocess", "revert_67717", "revert_70068")
+MUTATIONS = (
+    "skip_precopy",
+    "skip_postprocess",
+    "revert_67717",
+    "revert_70068",
+    "ignore_in_flight",
+)
 
 
 def apply_mutation(sched: Scheduler, name: str) -> None:
     """Inject a known defect, to show the oracle catches it."""
     if name in ("skip_precopy", "skip_postprocess"):
         return  # Applied in the fake worker.
+    if name == "ignore_in_flight":
+        # Allocation frees skipped blocks on the processed-token basis.
+        # Pretend no step is in flight, so it frees what a queued step still reads.
+        mgr = sched.kv_cache_manager
+        orig = mgr.allocate_slots
+
+        def patched(request, *a, _orig=orig, **k):
+            saved = request.num_in_flight_tokens
+            request.num_in_flight_tokens = 0
+            try:
+                return _orig(request, *a, **k)
+            finally:
+                request.num_in_flight_tokens = saved
+
+        mgr.allocate_slots = patched
+        return
     if name == "revert_70068":
         # vLLM #70068 stopped holding a decode-resume block that a mid-block
         # prefill resume left with a state other than its block end.
@@ -629,11 +659,11 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
         )
         return made[rid]
 
+    pending = None
     for step in range(steps):
         while len(sched.waiting) + len(sched.running) < cfg.max_num_seqs + 2:
             sched.add_request(new_request())
         out = sched.schedule()
-        tokens = {rid: list(sched.requests[rid].all_token_ids) for rid in out.num_scheduled_tokens}
         log.append(
             {
                 "step": step,
@@ -645,20 +675,20 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
             }
         )
         spec = out.scheduled_spec_decode_tokens or {}
-        req_ids, sampled = [], []
-        for rid in out.num_scheduled_tokens:
-            req = sched.requests[rid]
-            req_ids.append(rid)
-            if req.num_computed_tokens < req.num_tokens:
-                sampled.append([])  # A partial prefill chunk samples nothing.
-                continue
-            drafts = list(spec.get(rid, ()))
-            accepted = 0
-            if drafts and all(t > 0 for t in drafts):
-                accepted = rng.randint(0, len(drafts))
-            sampled.append(drafts[:accepted] + [rng.randint(1, cfg.vocab)])
         try:
-            computed = apply_output(sched, w, out, tokens, mutate, conn)
+            computed = apply_output(sched, w, out, mutate, conn)
+            # The worker samples once a row reaches the end of the tokens it has.
+            req_ids, sampled = [], []
+            for rid, n in out.num_scheduled_tokens.items():
+                req_ids.append(rid)
+                drafts = list(spec.get(rid, ()))
+                if computed[rid] + n - len(drafts) < len(w.seq[rid]):
+                    sampled.append([])  # A partial prefill chunk samples nothing.
+                    continue
+                accepted = 0
+                if drafts and all(t > 0 for t in drafts):
+                    accepted = rng.randint(0, len(drafts))
+                sampled.append(drafts[:accepted] + [rng.randint(1, cfg.vocab)])
             postprocess(
                 sched,
                 w,
@@ -671,14 +701,25 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
                 conn.after_forward(sched, out, w)
         except Mismatch as e:
             return {"seed": seed, "step": step, "error": str(e), "stats": w.stats, "log": log[-8:]}
-        engine_out = sched.update_from_output(
-            out,
-            ModelRunnerOutput(
-                req_ids=req_ids,
-                sampled_token_ids=sampled,
-                kv_connector_output=conn.take_output() if conn is not None else None,
-            ),
+        for rid, toks in zip(req_ids, sampled, strict=True):
+            w.seq[rid].extend(toks)
+        mro = ModelRunnerOutput(
+            req_ids=req_ids,
+            sampled_token_ids=sampled,
+            kv_connector_output=conn.take_output() if conn is not None else None,
         )
+        if cfg.async_sched:
+            # Rows whose input token the scheduler has not seen yet.
+            for rid in req_ids:
+                req = sched.requests.get(rid)
+                if req is not None and len(req.all_token_ids) + 1 < len(w.seq[rid]):
+                    w.bump("rows_ahead_of_scheduler")
+            # The engine schedules step k+1 before it processes step k's output.
+            # The GPU still runs the steps in order, as this loop does.
+            engine_out = sched.update_from_output(*pending) if pending else {}
+            pending = (out, mro)
+        else:
+            engine_out = sched.update_from_output(out, mro)
         if cfg.spec_k:
             # The drafter proposes for every request that is decoding.
             ids, props = [], []
@@ -736,6 +777,7 @@ def main() -> int:
         help="model the worker order proposed in vllm#59410 to look past that defect",
     )
     ap.add_argument("--cpu-bytes", type=int, default=64 * 4096)
+    ap.add_argument("--async", dest="async_sched", action="store_true")
     ap.add_argument("--spec-k", type=int, default=0, help="num_speculative_tokens")
     ap.add_argument("--mutate", choices=MUTATIONS, default=None)
     ap.add_argument("--json", default=None)
@@ -749,6 +791,7 @@ def main() -> int:
         retention=None if args.retention < 0 else args.retention,
         checkpoint_align=args.checkpoint_align or None,
         spec_k=args.spec_k,
+        async_sched=args.async_sched,
         offload=args.offload,
         cpu_bytes=args.cpu_bytes,
         drain_first=args.drain_first,
@@ -757,6 +800,10 @@ def main() -> int:
         max_tokens=args.max_tokens,
         max_prompt=args.max_prompt,
     )
+    if cfg.async_sched and cfg.spec_k:
+        # The worker corrects its own computed count by the rejected drafts on the
+        # GPU; that path is not modeled.
+        ap.error("--async with --spec-k is not modeled")
     if cfg.block_size % cfg.hash_block_size:
         ap.error("--hash-block-size must divide --block-size")
     results = [run(s, args.steps, cfg, args.mutate) for s in range(args.seeds)]
