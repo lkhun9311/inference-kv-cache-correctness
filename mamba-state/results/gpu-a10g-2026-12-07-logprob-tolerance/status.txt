@@ -1,0 +1,6 @@
+nvidia_smi exit=0
+install-vllm exit=0
+collect-base exit=0
+apply-fix exit=0
+collect-fix-1 exit=0
+collect-fix-2 exit=0
