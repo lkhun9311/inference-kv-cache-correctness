@@ -1,0 +1,9 @@
+nvidia_smi exit=0
+install-vllm exit=0
+main-Falcon-H1-0.5B-Instruct exit=0
+main-granite-4.0-h-350m exit=0
+main-Qwen3.5-0.8B exit=0
+apply exit=0
+fix-Falcon-H1-0.5B-Instruct exit=0
+fix-granite-4.0-h-350m exit=0
+fix-Qwen3.5-0.8B exit=0

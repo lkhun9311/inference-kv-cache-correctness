@@ -1,0 +1,131 @@
+{
+ "fix-Falcon-H1-0.5B-Instruct": {
+  "model": "tiiuae/Falcon-H1-0.5B-Instruct",
+  "revision": "8f2587ca06bff78d8fa1adfccbe8c24d5f86b368",
+  "vllm": "0.35.0rc1.dev404+g04493a583",
+  "torch": "2.14.0+cu130",
+  "gpu": "NVIDIA A10G",
+  "prompts": 9,
+  "padded_joins": 0,
+  "identical": 8,
+  "padded_and_different": 0,
+  "padded_sample": []
+ },
+ "fix-Qwen3.5-0.8B": {
+  "model": "Qwen/Qwen3.5-0.8B",
+  "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+  "vllm": "0.35.0rc1.dev404+g04493a583",
+  "torch": "2.14.0+cu130",
+  "gpu": "NVIDIA A10G",
+  "prompts": 8,
+  "padded_joins": 0,
+  "identical": 7,
+  "padded_and_different": 0,
+  "padded_sample": []
+ },
+ "fix-granite-4.0-h-350m": {
+  "model": "ibm-granite/granite-4.0-h-350m",
+  "revision": "3b17b717b8f2f5d305b0a92c1491e239aeda19c8",
+  "vllm": "0.35.0rc1.dev404+g04493a583",
+  "torch": "2.14.0+cu130",
+  "gpu": "NVIDIA A10G",
+  "prompts": 9,
+  "padded_joins": 0,
+  "identical": 1,
+  "padded_and_different": 0,
+  "padded_sample": []
+ },
+ "main-Falcon-H1-0.5B-Instruct": {
+  "model": "tiiuae/Falcon-H1-0.5B-Instruct",
+  "revision": "8f2587ca06bff78d8fa1adfccbe8c24d5f86b368",
+  "vllm": "0.35.0rc1.dev404+g04493a583",
+  "torch": "2.14.0+cu130",
+  "gpu": "NVIDIA A10G",
+  "prompts": 9,
+  "padded_joins": 9,
+  "identical": 0,
+  "padded_and_different": 9,
+  "padded_sample": [
+   [
+    "b2-a99886a0",
+    4,
+    [
+     -1,
+     -1,
+     -1
+    ]
+   ],
+   [
+    "b4-9a531058",
+    4,
+    [
+     -1,
+     -1,
+     -1
+    ]
+   ]
+  ]
+ },
+ "main-Qwen3.5-0.8B": {
+  "model": "Qwen/Qwen3.5-0.8B",
+  "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+  "vllm": "0.35.0rc1.dev404+g04493a583",
+  "torch": "2.14.0+cu130",
+  "gpu": "NVIDIA A10G",
+  "prompts": 8,
+  "padded_joins": 8,
+  "identical": 0,
+  "padded_and_different": 8,
+  "padded_sample": [
+   [
+    "b2-b42c68a1",
+    4,
+    [
+     -1,
+     -1,
+     -1
+    ]
+   ],
+   [
+    "b4-bd9355fe",
+    4,
+    [
+     -1,
+     -1,
+     -1
+    ]
+   ]
+  ]
+ },
+ "main-granite-4.0-h-350m": {
+  "model": "ibm-granite/granite-4.0-h-350m",
+  "revision": "3b17b717b8f2f5d305b0a92c1491e239aeda19c8",
+  "vllm": "0.35.0rc1.dev404+g04493a583",
+  "torch": "2.14.0+cu130",
+  "gpu": "NVIDIA A10G",
+  "prompts": 9,
+  "padded_joins": 9,
+  "identical": 0,
+  "padded_and_different": 9,
+  "padded_sample": [
+   [
+    "b2-8da03384",
+    4,
+    [
+     -1,
+     -1,
+     -1
+    ]
+   ],
+   [
+    "b4-ad2143b7",
+    4,
+    [
+     -1,
+     -1,
+     -1
+    ]
+   ]
+  ]
+ }
+}
