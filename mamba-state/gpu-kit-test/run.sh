@@ -1,6 +1,6 @@
 #!/bin/bash
 # The regression tests for the padded one-token prompt fix, on base and with the fix.
-# Base gets only the new tests (tests.patch) and must fail them; the fix (fix.patch) must pass.
+# Base gets only the new tests (tests.patch) and must fail them; the fix (fix.patch) must pass, three times for the e2e test.
 # Every step's exit code goes to $OUT/status.txt; a zero exit of this script alone proves nothing.
 set -uo pipefail
 BASE=04493a58325153c58b373ef0546ddc87a6ef036a

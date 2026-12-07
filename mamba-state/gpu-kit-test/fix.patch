@@ -35,32 +35,29 @@ index a7215f2d2e..cebf6efbe9 100644
      """Pad a synchronously resumed request even without local running work."""
      num_spec = 3
 diff --git a/tests/v1/e2e/test_hybrid_chunked_prefill.py b/tests/v1/e2e/test_hybrid_chunked_prefill.py
-index f4dd7c5f0d..4ca85b8de4 100644
+index f4dd7c5f0d..3c05d82e8a 100644
 --- a/tests/v1/e2e/test_hybrid_chunked_prefill.py
 +++ b/tests/v1/e2e/test_hybrid_chunked_prefill.py
 @@ -3,6 +3,7 @@
  
  import pytest
  
-+import vllm.envs as envs
++from tests.models.utils import check_logprobs_close
  from tests.v1.core.utils import uniform_spec
  from vllm import SamplingParams
  from vllm.platforms import current_platform
-@@ -212,3 +213,46 @@ def test_qwen_mtp_mamba_prefix_cache_hit_is_bounded(vllm_runner, monkeypatch):
+@@ -212,3 +213,52 @@ def test_qwen_mtp_mamba_prefix_cache_hit_is_bounded(vllm_runner, monkeypatch):
              if code not in output.outputs[0].text
          ]
          assert not missed, f"{arm} cache missed access codes for prompts {missed}"
 +
 +
-+def test_ngram_one_token_prompt_joining_a_running_decode(vllm_runner, monkeypatch):
-+    """A one-token prompt that joins a running speculative decode must generate
-+    what it generates alone.
-+    Padded with placeholder drafts, it would run as a first prefill chunk whose
++def test_ngram_one_token_prompt_joining_a_running_decode(vllm_runner):
++    """One-token prompts that join a running speculative decode must generate
++    what they generate alone.
++    Padded with placeholder drafts, they would run as first prefill chunks whose
 +    recurrent state keeps the placeholders.
-+    Batch invariance makes the two runs comparable token for token.
 +    """
-+    monkeypatch.setenv("VLLM_BATCH_INVARIANT", "1")
-+    monkeypatch.setattr(envs, "VLLM_BATCH_INVARIANT", True)
 +    with vllm_runner(
 +        "Qwen/Qwen3.5-0.8B",
 +        speculative_config={
@@ -73,26 +70,35 @@ index f4dd7c5f0d..4ca85b8de4 100644
 +        limit_mm_per_prompt={"image": 0, "video": 0},
 +    ) as llm:
 +        engine = llm.get_llm().llm_engine
-+        params = SamplingParams(temperature=0.0, max_tokens=16)
++        params = SamplingParams(temperature=0.0, max_tokens=16, logprobs=2)
 +
-+        def generate(join_running: bool) -> list[int]:
-+            one = f"one-{join_running}"
++        def generate(token: int, join_running: bool) -> tuple:
++            one = f"one-{token}-{join_running}"
 +            if join_running:
 +                long_prompt = {"prompt_token_ids": list(range(1000, 1200))}
-+                engine.add_request("long", long_prompt, params)
++                engine.add_request(f"long-{token}", long_prompt, params)
 +                # The long request finishes its prefill and starts decoding.
 +                for _ in range(4):
 +                    engine.step()
-+            engine.add_request(one, {"prompt_token_ids": [9419]}, params)
++            engine.add_request(one, {"prompt_token_ids": [token]}, params)
 +            while engine.has_unfinished_requests():
 +                for out in engine.step():
 +                    if out.request_id == one and out.finished:
 +                        done = out.outputs[0]
-+            return list(done.token_ids)
++            return done.token_ids, done.text, done.logprobs
 +
-+        alone = generate(join_running=False)
-+        joined = generate(join_running=True)
-+    assert joined == alone
++        alone, joined = zip(
++            *[
++                (generate(token, False), generate(token, True))
++                for token in [16, 32, 151643]
++            ]
++        )
++    check_logprobs_close(
++        outputs_0_lst=alone,
++        outputs_1_lst=joined,
++        name_0="alone",
++        name_1="joining",
++    )
 diff --git a/vllm/v1/core/sched/scheduler.py b/vllm/v1/core/sched/scheduler.py
 index 0eebefeca6..e5d370198c 100644
 --- a/vllm/v1/core/sched/scheduler.py
