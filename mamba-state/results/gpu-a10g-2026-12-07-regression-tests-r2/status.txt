@@ -1,0 +1,11 @@
+nvidia_smi exit=0
+install-vllm exit=0
+install-test exit=0
+apply-base exit=0
+e2e-base exit=1
+sched-base exit=1
+apply-fix exit=0
+e2e-fix exit=1
+sched-fix exit=1
+e2e-fix-2 exit=1
+e2e-fix-3 exit=1
