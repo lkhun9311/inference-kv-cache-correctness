@@ -33,6 +33,10 @@ for side in base fix; do
   step e2e-$side bash -c "python -m pytest -v -s -p no:cacheprovider $E2E > '$OUT/e2e-$side.log' 2>&1"
   step sched-$side bash -c "python -m pytest -q -p no:cacheprovider $SCHED -rfE > '$OUT/sched-$side.log' 2>&1"
 done
+# The fix stays applied; repeat the exact comparison to show it is stable.
+for i in 2 3; do
+  step e2e-fix-$i bash -c "python -m pytest -v -s -p no:cacheprovider $E2E > '$OUT/e2e-fix-$i.log' 2>&1"
+done
 git checkout -q $BASE -- vllm/ tests/
 echo "--- e2e"; grep -hE "PASSED|FAILED|passed|failed" "$OUT"/e2e-*.log | tail -6
 echo "--- scheduler"; tail -n 3 "$OUT"/sched-*.log
