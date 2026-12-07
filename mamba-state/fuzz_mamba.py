@@ -77,6 +77,7 @@ class Config:
     drain_first: bool = False  # submit stores before zeroing, as vllm#59410 proposes
     cpu_bytes: int = 64 * 4096
     async_sched: bool = False  # AsyncScheduler: output k is processed after scheduling k+1
+    depth: int = 2  # async_scheduling_depth: steps in flight, the running one included
     reset_p: float = 0.01  # chance per step of reset_prefix_cache(reset_running_requests=True)
 
 
@@ -86,16 +87,20 @@ class Worker:
 
     mamba_group: int
     block_size: int
+    async_sched: bool = False
     tables: dict = field(default_factory=dict)  # req_id -> list[int] (Mamba group)
     state_idx: dict = field(default_factory=dict)  # req_id -> running column
     acc: dict = field(default_factory=dict)  # req_id -> num_accepted_tokens
     seq: dict = field(default_factory=dict)  # req_id -> tokens the worker has, inputs included
+    gpu_comp: dict = field(default_factory=dict)  # req_id -> GPU num_computed_tokens
+    drafts: dict = field(default_factory=dict)  # req_id -> the drafter's draft buffer
+    prefill_len: dict = field(default_factory=dict)  # req_id -> prefill_len
     ssm: dict = field(default_factory=dict)  # block_id -> token prefix
     conv: dict = field(default_factory=dict)  # block_id -> (tokens, base)
     stats: dict = field(default_factory=dict)
 
-    def bump(self, key: str) -> None:
-        self.stats[key] = self.stats.get(key, 0) + 1
+    def bump(self, key: str, n: int = 1) -> None:
+        self.stats[key] = self.stats.get(key, 0) + n
 
 
 def make_scheduler(cfg: Config) -> Scheduler:
@@ -199,6 +204,7 @@ def make_scheduler(cfg: Config) -> Scheduler:
     )
     if cfg.async_sched:
         vllm_config.scheduler_config.async_scheduling = True
+        vllm_config.scheduler_config.async_scheduling_depth = cfg.depth
     cls = AsyncScheduler if cfg.async_sched else Scheduler
     return cls(
         vllm_config=vllm_config,
@@ -234,6 +240,11 @@ def check_write(
         raise Mismatch(f"{rid}: {what} writes block {bid}, which is free")
 
 
+def worker_drafts(w: Worker, rid: str, m: int) -> list[int]:
+    """The draft tokens a verify row feeds: the worker's own buffer, zeros where it is empty."""
+    return (w.drafts.get(rid, []) + [0] * m)[:m]
+
+
 def apply_output(
     sched: Scheduler,
     w: Worker,
@@ -257,6 +268,9 @@ def apply_output(
         w.state_idx.pop(rid, None)
         w.acc.pop(rid, None)
         w.seq.pop(rid, None)
+        w.gpu_comp.pop(rid, None)
+        w.drafts.pop(rid, None)
+        w.prefill_len.pop(rid, None)
     if out.preempted_req_ids:
         w.stats["preempted"] = w.stats.get("preempted", 0) + len(out.preempted_req_ids)
 
@@ -268,6 +282,10 @@ def apply_output(
         # add_request seeds the running column from the resumed position.
         w.state_idx[nr.req_id] = (nr.num_computed_tokens - 1) // B
         w.acc[nr.req_id] = 1
+        w.gpu_comp[nr.req_id] = nr.num_computed_tokens
+        w.prefill_len[nr.req_id] = len(nr.prefill_token_ids)
+        # The draft buffer of a new request starts zeroed (states.py add_request).
+        w.drafts[nr.req_id] = []
         if nr.num_computed_tokens:
             w.bump("resumed_or_hit")
             w.stats["hit_tokens"] = w.stats.get("hit_tokens", 0) + nr.num_computed_tokens
@@ -278,7 +296,19 @@ def apply_output(
     ):
         if new_ids is not None:
             w.tables[rid].extend(new_ids[g])
-        computed[rid] = n_comp
+        # Kernels use the GPU count, corrected by rejected drafts as soon as the
+        # worker samples; n_comp is the scheduler's optimistic CPU mirror.
+        c_gpu = w.gpu_comp[rid]
+        if n_comp < c_gpu or (n_comp != c_gpu and not w.async_sched):
+            raise Mismatch(f"{rid}: the scheduler starts the row at {n_comp}, the worker at {c_gpu}")
+        plen = w.prefill_len[rid]
+        if (min(n_comp, plen) < plen) != (c_gpu < plen):
+            raise Mismatch(
+                f"{rid}: the CPU mirror {n_comp} and the GPU count {c_gpu} classify the row differently"
+            )
+        if n_comp != c_gpu:
+            w.bump("rows_behind_optimistic_start")
+        computed[rid] = c_gpu
 
     if conn is not None and conn.drain_first:
         # The order proposed in vllm#59410: deferred and flushed stores read
@@ -342,7 +372,15 @@ def apply_output(
         c = computed[rid]
         d = w.state_idx[rid]
         bias = w.acc[rid] - 1
-        drafts = list(spec.get(rid, ()))
+        drafts = worker_drafts(w, rid, len(spec.get(rid, ())))
+        if drafts and not w.async_sched and any(
+            t != -1 and t != d for t, d in zip(spec[rid], drafts, strict=True)
+        ):
+            raise Mismatch(f"{rid}: scheduled drafts {spec[rid]} differ from the drafter's {drafts}")
+        if c + n - len(drafts) > len(w.seq[rid]) or (drafts and c + n - len(drafts) != len(w.seq[rid])):
+            raise Mismatch(
+                f"{rid}: row {c}+{n} with {len(drafts)} drafts, the worker has {len(w.seq[rid])} tokens"
+            )
         seq = tuple(w.seq[rid]) + tuple(drafts)
         if c > 0:
             want = seq[:c]
@@ -361,7 +399,14 @@ def apply_output(
                     f"expected the state after {c} tokens"
                 )
             w.bump("checked_reads")
-        if drafts:
+        # A row still inside the prefill runs the prefill kernels unless it has prior
+        # state and only one real token (mamba_attn.py: prefill_to_decode and
+        # padded_prompt_tail_rows).
+        # The prefill kernels write only the final state, drafts included.
+        prefill_path = c < w.prefill_len[rid] and not (c > 0 and n - len(drafts) == 1)
+        if drafts and prefill_path:
+            w.bump("padded_prefill_rows")
+        if drafts and not prefill_path:
             # A verify row writes the state after each of its tokens to
             # consecutive columns, and one conv window that covers them all.
             for j in range(n):
@@ -628,7 +673,7 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
     if mutate is not None:
         apply_mutation(sched, mutate)
     hasher = get_request_block_hasher(cfg.hash_block_size, sha256)
-    w = Worker(mamba_group=1, block_size=cfg.block_size)
+    w = Worker(mamba_group=1, block_size=cfg.block_size, async_sched=cfg.async_sched)
     conn = OffloadSim(sched, w.mamba_group, cfg.drain_first) if cfg.offload else None
     finished_prompts: list[list[int]] = []
     bases = [[rng.randint(1, cfg.vocab) for _ in range(cfg.max_prompt)] for _ in range(3)]
@@ -659,7 +704,7 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
         )
         return made[rid]
 
-    pending = None
+    pending: list = []
     for step in range(steps):
         while len(sched.waiting) + len(sched.running) < cfg.max_num_seqs + 2:
             sched.add_request(new_request())
@@ -681,14 +726,27 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
             req_ids, sampled = [], []
             for rid, n in out.num_scheduled_tokens.items():
                 req_ids.append(rid)
-                drafts = list(spec.get(rid, ()))
-                if computed[rid] + n - len(drafts) < len(w.seq[rid]):
+                c = computed[rid]
+                drafts = worker_drafts(w, rid, len(spec.get(rid, ())))
+                if c + n - len(drafts) < len(w.seq[rid]):
                     sampled.append([])  # A partial prefill chunk samples nothing.
+                    w.gpu_comp[rid] = c + n
                     continue
                 accepted = 0
-                if drafts and all(t > 0 for t in drafts):
+                # Draft slots of a row that starts inside the prefill are placeholders
+                # the sampler rejects (rejection_sampler.py gather_draft_sampled).
+                if drafts and c >= w.prefill_len[rid]:
                     accepted = rng.randint(0, len(drafts))
-                sampled.append(drafts[:accepted] + [rng.randint(1, cfg.vocab)])
+                bonus = rng.randint(1, cfg.vocab)
+                if accepted < len(drafts) and cfg.vocab > 1:
+                    # The recovered token is never the rejected draft.
+                    while bonus == drafts[accepted]:
+                        bonus = rng.randint(1, cfg.vocab)
+                sampled.append(drafts[:accepted] + [bonus])
+                # post_update: the GPU count drops the rejected drafts at once.
+                w.gpu_comp[rid] = c + n - (len(drafts) - accepted)
+                if len(drafts) - accepted:
+                    w.bump("rejected_drafts", len(drafts) - accepted)
             postprocess(
                 sched,
                 w,
@@ -703,6 +761,9 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
             return {"seed": seed, "step": step, "error": str(e), "stats": w.stats, "log": log[-8:]}
         for rid, toks in zip(req_ids, sampled, strict=True):
             w.seq[rid].extend(toks)
+            if toks and cfg.spec_k:
+                # The drafter proposes after every sampling row.
+                w.drafts[rid] = [rng.randint(1, cfg.vocab) for _ in range(cfg.spec_k)]
         mro = ModelRunnerOutput(
             req_ids=req_ids,
             sampled_token_ids=sampled,
@@ -716,19 +777,17 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
                     w.bump("rows_ahead_of_scheduler")
             # The engine schedules step k+1 before it processes step k's output.
             # The GPU still runs the steps in order, as this loop does.
-            engine_out = sched.update_from_output(*pending) if pending else {}
-            pending = (out, mro)
+            # With depth d, the oldest output is processed once d steps are queued.
+            pending.append((out, mro))
+            engine_out = sched.update_from_output(*pending.pop(0)) if len(pending) >= cfg.depth else {}
         else:
             engine_out = sched.update_from_output(out, mro)
-        if cfg.spec_k:
-            # The drafter proposes for every request that is decoding.
-            ids, props = [], []
-            for req in sched.running:
-                if req.num_computed_tokens >= req.num_prompt_tokens and not req.is_finished():
-                    ids.append(req.request_id)
-                    props.append([rng.randint(1, cfg.vocab) for _ in range(cfg.spec_k)])
+        if cfg.spec_k and not cfg.async_sched:
+            # The drafter's proposals reach the scheduler, which schedules them next step.
+            # Under async scheduling they stay on the GPU and the scheduler sends placeholders.
+            ids = [r.request_id for r in sched.running if w.drafts.get(r.request_id)]
             if ids:
-                sched.update_draft_token_ids(DraftTokenIds(ids, props))
+                sched.update_draft_token_ids(DraftTokenIds(ids, [w.drafts[r] for r in ids]))
         for eco in engine_out.values():
             for o in eco.outputs:
                 if o.finished and o.request_id in made:
@@ -778,6 +837,7 @@ def main() -> int:
     )
     ap.add_argument("--cpu-bytes", type=int, default=64 * 4096)
     ap.add_argument("--async", dest="async_sched", action="store_true")
+    ap.add_argument("--depth", type=int, default=2, help="async_scheduling_depth")
     ap.add_argument("--spec-k", type=int, default=0, help="num_speculative_tokens")
     ap.add_argument("--mutate", choices=MUTATIONS, default=None)
     ap.add_argument("--json", default=None)
@@ -792,6 +852,7 @@ def main() -> int:
         checkpoint_align=args.checkpoint_align or None,
         spec_k=args.spec_k,
         async_sched=args.async_sched,
+        depth=args.depth,
         offload=args.offload,
         cpu_bytes=args.cpu_bytes,
         drain_first=args.drain_first,
@@ -800,10 +861,6 @@ def main() -> int:
         max_tokens=args.max_tokens,
         max_prompt=args.max_prompt,
     )
-    if cfg.async_sched and cfg.spec_k:
-        # The worker corrects its own computed count by the rejected drafts on the
-        # GPU; that path is not modeled.
-        ap.error("--async with --spec-k is not modeled")
     if cfg.block_size % cfg.hash_block_size:
         ap.error("--hash-block-size must divide --block-size")
     results = [run(s, args.steps, cfg, args.mutate) for s in range(args.seeds)]
