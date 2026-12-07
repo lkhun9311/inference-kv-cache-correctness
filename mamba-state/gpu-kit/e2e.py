@@ -37,7 +37,7 @@ def main() -> int:
             max_model_len=2048,
             gpu_memory_utilization=0.6,
             max_num_seqs=8,
-            limit_mm_per_prompt={"image": 0, "video": 0} if args.no_mm else None,
+            **({"limit_mm_per_prompt": {"image": 0, "video": 0}} if args.no_mm else {}),
             speculative_config={
                 "method": "ngram_gpu",
                 "num_speculative_tokens": args.k,
