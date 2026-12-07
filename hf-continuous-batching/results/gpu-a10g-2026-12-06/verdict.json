@@ -1,0 +1,62 @@
+{
+  "verdict": "REPRODUCED",
+  "main_crash": true,
+  "fix_clean": true,
+  "main": {
+    "transformers": "5.27.0.dev0",
+    "torch": "2.14.0+cu130",
+    "gpu": "NVIDIA A10G",
+    "rows": [
+      {
+        "cpu_offload_space": 0.002,
+        "finished": 6,
+        "total": 64
+      },
+      {
+        "cpu_offload_space": 0.004,
+        "finished": 8,
+        "total": 64
+      },
+      {
+        "cpu_offload_space": 0.008,
+        "finished": 2,
+        "total": 64
+      }
+    ]
+  },
+  "fix": {
+    "transformers": "5.27.0.dev0",
+    "torch": "2.14.0+cu130",
+    "gpu": "NVIDIA A10G",
+    "rows": [
+      {
+        "cpu_offload_space": 0.002,
+        "finished": 64,
+        "total": 64
+      },
+      {
+        "cpu_offload_space": 0.004,
+        "finished": 64,
+        "total": 64
+      },
+      {
+        "cpu_offload_space": 0.008,
+        "finished": 64,
+        "total": 64
+      }
+    ]
+  },
+  "status": {
+    "nvidia_smi": "0",
+    "patch_sha": "0",
+    "venv": "0",
+    "torch": "0",
+    "cuda": "0",
+    "clone": "0",
+    "checkout": "0",
+    "install": "0",
+    "run_main": "1",
+    "apply": "0",
+    "run_fix": "0"
+  }
+}

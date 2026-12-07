@@ -1,0 +1,102 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3479.19it/s]
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files:  29%|██▊       | 2/7 [00:00<00:00,  9.92it/s]Fetching 7 files: 100%|██████████| 7/7 [00:07<00:00,  1.09s/it]Fetching 7 files: 100%|██████████| 7/7 [00:07<00:00,  1.01s/it]
+2026-12-06 12:06:09,369 - ContinuousBatchingLogger - WARNING - Continuous batching is much better when using flash attention. Switching from sdpa to flash_attention_3. If you need to use eager or sdpa, set `auto_switch_to_flash=False` in the continuous batching config.
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1708.57it/s]
+[transformers] You do not have `flash_attn` installed, using `kernels-community/vllm-flash-attn3` from the `kernels` library instead!
+2026-12-06 12:06:10,111 - ContinuousBatchingLogger - WARNING - psutil is not available — cpu_offload_space_safety_threshold cannot be enforced. Install psutil to enable the safety cap.
+2026-12-06 12:06:10,113 - ContinuousBatchingLogger - WARNING - Failed to warm up: no blocks allocated for num_requests = 1, num_q_tokens = 8192, past_length = 0.
+2026-12-06 12:06:10,999 - ContinuousBatchingLogger - WARNING - Failed to warm up: no blocks allocated for num_requests = 1, num_q_tokens = 8192, past_length = 0.
+2026-12-06 12:06:15,109 - ContinuousBatchingLogger - ERROR - Error in generation loop: Cannot pop 2 leaves from a tree with 1 leaves
+Traceback (most recent call last):
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/continuous_api.py", line 1134, in _run_generation_loop
+    while self._generation_loop_body(batch_processor, bootstrapping=False):
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/continuous_api.py", line 1088, in _generation_loop_body
+    requests_available = batch_processor.prepare_next_batch()
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/continuous_api.py", line 520, in prepare_next_batch
+    self.offloading_manager.offload_requests()  # NOTE: this only offload non-scheduled requests
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/offloading_manager.py", line 206, in offload_requests
+    cpu_offloaded = self._offload_to_cpu(offloaded, offloaded_block_tables)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/offloading_manager.py", line 366, in _offload_to_cpu
+    cpu_blocks = self._reserve_cpu_blocks(block_counts)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/offloading_manager.py", line 341, in _reserve_cpu_blocks
+    name: sorted(self._cpu_pool.get_free_blocks(self.cache.cache_allocators[name].index, num_blocks))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/cache_allocators/cache_pool.py", line 132, in get_free_blocks
+    return self._free_blocks[index].pop_leaves(num_blocks)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/cache_allocators/cache_pool.py", line 48, in pop_leaves
+    raise ValueError(f"Cannot pop {num_leaves} leaves from a tree with {self._length} leaves")
+ValueError: Cannot pop 2 leaves from a tree with 1 leaves
+2026-12-06 12:06:15,260 - ContinuousBatchingLogger - ERROR - Requests ['req_0', 'req_2', 'req_3', 'req_4', 'req_5', 'req_6', 'req_7', 'req_10', 'req_11', 'req_12', 'req_13', 'req_14', 'req_15', 'req_16', 'req_17', 'req_18', 'req_19', 'req_21', 'req_22', 'req_23', 'req_24', 'req_25', 'req_26', 'req_27', 'req_28', 'req_29', 'req_30', 'req_31', 'req_32', 'req_33', 'req_34', 'req_35', 'req_36', 'req_37', 'req_40', 'req_41', 'req_42', 'req_43', 'req_44', 'req_45', 'req_46', 'req_47', 'req_48', 'req_49', 'req_50', 'req_51', 'req_52', 'req_53', 'req_54', 'req_55', 'req_56', 'req_57', 'req_58', 'req_59', 'req_60', 'req_61', 'req_62', 'req_63'] failed during generation.
+{"cpu_offload_space": 0.002, "finished": 6, "total": 64}
+2026-12-06 12:06:15,263 - ContinuousBatchingLogger - WARNING - Continuous batching is much better when using flash attention. Switching from sdpa to flash_attention_3. If you need to use eager or sdpa, set `auto_switch_to_flash=False` in the continuous batching config.
+2026-12-06 12:06:15,271 - ContinuousBatchingLogger - WARNING - psutil is not available — cpu_offload_space_safety_threshold cannot be enforced. Install psutil to enable the safety cap.
+2026-12-06 12:06:15,275 - ContinuousBatchingLogger - WARNING - Failed to warm up: no blocks allocated for num_requests = 1, num_q_tokens = 8192, past_length = 0.
+2026-12-06 12:06:15,812 - ContinuousBatchingLogger - WARNING - Failed to warm up: no blocks allocated for num_requests = 1, num_q_tokens = 8192, past_length = 0.
+2026-12-06 12:06:20,933 - ContinuousBatchingLogger - ERROR - Error in generation loop: Cannot pop 2 leaves from a tree with 1 leaves
+Traceback (most recent call last):
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/continuous_api.py", line 1134, in _run_generation_loop
+    while self._generation_loop_body(batch_processor, bootstrapping=False):
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/continuous_api.py", line 1088, in _generation_loop_body
+    requests_available = batch_processor.prepare_next_batch()
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/continuous_api.py", line 520, in prepare_next_batch
+    self.offloading_manager.offload_requests()  # NOTE: this only offload non-scheduled requests
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/offloading_manager.py", line 206, in offload_requests
+    cpu_offloaded = self._offload_to_cpu(offloaded, offloaded_block_tables)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/offloading_manager.py", line 366, in _offload_to_cpu
+    cpu_blocks = self._reserve_cpu_blocks(block_counts)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/offloading_manager.py", line 341, in _reserve_cpu_blocks
+    name: sorted(self._cpu_pool.get_free_blocks(self.cache.cache_allocators[name].index, num_blocks))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/cache_allocators/cache_pool.py", line 132, in get_free_blocks
+    return self._free_blocks[index].pop_leaves(num_blocks)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/cache_allocators/cache_pool.py", line 48, in pop_leaves
+    raise ValueError(f"Cannot pop {num_leaves} leaves from a tree with {self._length} leaves")
+ValueError: Cannot pop 2 leaves from a tree with 1 leaves
+2026-12-06 12:06:21,093 - ContinuousBatchingLogger - ERROR - Requests ['req_0', 'req_1', 'req_3', 'req_4', 'req_5', 'req_6', 'req_7', 'req_10', 'req_11', 'req_12', 'req_13', 'req_15', 'req_16', 'req_17', 'req_19', 'req_20', 'req_21', 'req_22', 'req_23', 'req_24', 'req_25', 'req_26', 'req_27', 'req_29', 'req_30', 'req_31', 'req_32', 'req_33', 'req_34', 'req_35', 'req_36', 'req_37', 'req_38', 'req_41', 'req_42', 'req_43', 'req_44', 'req_45', 'req_46', 'req_47', 'req_48', 'req_49', 'req_50', 'req_51', 'req_52', 'req_53', 'req_54', 'req_55', 'req_56', 'req_57', 'req_58', 'req_59', 'req_60', 'req_61', 'req_62', 'req_63'] failed during generation.
+{"cpu_offload_space": 0.004, "finished": 8, "total": 64}
+2026-12-06 12:06:21,093 - ContinuousBatchingLogger - WARNING - Continuous batching is much better when using flash attention. Switching from sdpa to flash_attention_3. If you need to use eager or sdpa, set `auto_switch_to_flash=False` in the continuous batching config.
+2026-12-06 12:06:21,098 - ContinuousBatchingLogger - WARNING - psutil is not available — cpu_offload_space_safety_threshold cannot be enforced. Install psutil to enable the safety cap.
+2026-12-06 12:06:21,104 - ContinuousBatchingLogger - WARNING - Failed to warm up: no blocks allocated for num_requests = 1, num_q_tokens = 8192, past_length = 0.
+2026-12-06 12:06:21,536 - ContinuousBatchingLogger - WARNING - Failed to warm up: no blocks allocated for num_requests = 1, num_q_tokens = 8192, past_length = 0.
+2026-12-06 12:06:23,370 - ContinuousBatchingLogger - ERROR - Error in generation loop: Cannot pop 2 leaves from a tree with 1 leaves
+Traceback (most recent call last):
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/continuous_api.py", line 1134, in _run_generation_loop
+    while self._generation_loop_body(batch_processor, bootstrapping=False):
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/continuous_api.py", line 1088, in _generation_loop_body
+    requests_available = batch_processor.prepare_next_batch()
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/continuous_api.py", line 520, in prepare_next_batch
+    self.offloading_manager.offload_requests()  # NOTE: this only offload non-scheduled requests
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/offloading_manager.py", line 206, in offload_requests
+    cpu_offloaded = self._offload_to_cpu(offloaded, offloaded_block_tables)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/offloading_manager.py", line 366, in _offload_to_cpu
+    cpu_blocks = self._reserve_cpu_blocks(block_counts)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/offloading_manager.py", line 341, in _reserve_cpu_blocks
+    name: sorted(self._cpu_pool.get_free_blocks(self.cache.cache_allocators[name].index, num_blocks))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/cache_allocators/cache_pool.py", line 132, in get_free_blocks
+    return self._free_blocks[index].pop_leaves(num_blocks)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/kit/work/transformers/src/transformers/generation/continuous_batching/cache_allocators/cache_pool.py", line 48, in pop_leaves
+    raise ValueError(f"Cannot pop {num_leaves} leaves from a tree with {self._length} leaves")
+ValueError: Cannot pop 2 leaves from a tree with 1 leaves
+2026-12-06 12:06:23,530 - ContinuousBatchingLogger - ERROR - Requests ['req_0', 'req_1', 'req_2', 'req_3', 'req_4', 'req_5', 'req_6', 'req_7', 'req_10', 'req_11', 'req_12', 'req_13', 'req_14', 'req_15', 'req_16', 'req_17', 'req_18', 'req_19', 'req_20', 'req_21', 'req_22', 'req_23', 'req_24', 'req_25', 'req_26', 'req_27', 'req_28', 'req_29', 'req_30', 'req_31', 'req_32', 'req_33', 'req_34', 'req_35', 'req_36', 'req_37', 'req_38', 'req_39', 'req_40', 'req_41', 'req_42', 'req_43', 'req_44', 'req_45', 'req_46', 'req_47', 'req_48', 'req_49', 'req_50', 'req_51', 'req_52', 'req_53', 'req_54', 'req_55', 'req_56', 'req_57', 'req_58', 'req_59', 'req_60', 'req_61', 'req_62', 'req_63'] failed during generation.
+{"cpu_offload_space": 0.008, "finished": 2, "total": 64}
+SUMMARY {"transformers": "5.27.0.dev0", "torch": "2.14.0+cu130", "gpu": "NVIDIA A10G", "rows": [{"cpu_offload_space": 0.002, "finished": 6, "total": 64}, {"cpu_offload_space": 0.004, "finished": 8, "total": 64}, {"cpu_offload_space": 0.008, "finished": 2, "total": 64}]}

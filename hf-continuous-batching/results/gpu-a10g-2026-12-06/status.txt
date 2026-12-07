@@ -1,0 +1,12 @@
+nvidia_smi 0
+patch_sha 0
+venv 0
+torch 0
+cuda 0
+clone 0
+checkout 0
+install 0
+run_main 1
+apply 0
+run_fix 0
+verdict 0

@@ -1,0 +1,36 @@
+diff --git a/src/transformers/generation/continuous_batching/offloading_manager.py b/src/transformers/generation/continuous_batching/offloading_manager.py
+index d3b1385..389991e 100644
+--- a/src/transformers/generation/continuous_batching/offloading_manager.py
++++ b/src/transformers/generation/continuous_batching/offloading_manager.py
+@@ -318,19 +318,26 @@ class OffloadingManager:
+         if self._cpu_pool is not None:
+             self._cpu_pool.reset()
+ 
+-    def _reserve_cpu_blocks(self, block_counts: dict[str, int]) -> dict[str, list[int]] | None:
+-        """Reserves CPU pool blocks to hold the given per-allocator block counts, allocating new pool sectors as
+-        needed. Returns None when the pool cannot fit them."""
+-        if self._cpu_pool is None:
+-            return None
++    def _count_cpu_sectors_needed(self, block_counts: dict[str, int]) -> dict[str, int]:
++        """Returns, per allocator, how many new CPU pool sectors the given block counts need beyond its free blocks."""
+         sectors_needed = {}
+         for name, num_blocks in block_counts.items():
+             allocator = self.cache.cache_allocators[name]
+             missing_blocks = num_blocks - self._cpu_pool.count_free_blocks(allocator.index)
+             if missing_blocks > 0:
+                 sectors_needed[name] = ceil(missing_blocks / allocator.blocks_per_sector)
++        return sectors_needed
++
++    def _reserve_cpu_blocks(self, block_counts: dict[str, int]) -> dict[str, list[int]] | None:
++        """Reserves CPU pool blocks to hold the given per-allocator block counts, allocating new pool sectors as
++        needed. Returns None when the pool cannot fit them."""
++        if self._cpu_pool is None:
++            return None
++        sectors_needed = self._count_cpu_sectors_needed(block_counts)
+         if self._cpu_pool.num_free_sectors < sum(sectors_needed.values()):
+             self._cpu_pool.try_to_free_sectors()
++            # Freeing turns fully free block trees back into sectors, so the free block counts dropped
++            sectors_needed = self._count_cpu_sectors_needed(block_counts)
+             if self._cpu_pool.num_free_sectors < sum(sectors_needed.values()):
+                 return None
+         for name, num_sectors in sectors_needed.items():

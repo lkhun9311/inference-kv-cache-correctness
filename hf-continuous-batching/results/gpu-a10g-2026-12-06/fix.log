@@ -1,0 +1,20 @@
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3447.04it/s]
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1602.45it/s]
+2026-12-06 12:06:29,813 - ContinuousBatchingLogger - WARNING - Continuous batching is much better when using flash attention. Switching from sdpa to flash_attention_3. If you need to use eager or sdpa, set `auto_switch_to_flash=False` in the continuous batching config.
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1734.31it/s]
+[transformers] You do not have `flash_attn` installed, using `kernels-community/vllm-flash-attn3` from the `kernels` library instead!
+2026-12-06 12:06:30,433 - ContinuousBatchingLogger - WARNING - psutil is not available — cpu_offload_space_safety_threshold cannot be enforced. Install psutil to enable the safety cap.
+2026-12-06 12:06:30,435 - ContinuousBatchingLogger - WARNING - Failed to warm up: no blocks allocated for num_requests = 1, num_q_tokens = 8192, past_length = 0.
+2026-12-06 12:06:31,301 - ContinuousBatchingLogger - WARNING - Failed to warm up: no blocks allocated for num_requests = 1, num_q_tokens = 8192, past_length = 0.
+{"cpu_offload_space": 0.002, "finished": 64, "total": 64}
+2026-12-06 12:06:49,119 - ContinuousBatchingLogger - WARNING - Continuous batching is much better when using flash attention. Switching from sdpa to flash_attention_3. If you need to use eager or sdpa, set `auto_switch_to_flash=False` in the continuous batching config.
+2026-12-06 12:06:49,123 - ContinuousBatchingLogger - WARNING - psutil is not available — cpu_offload_space_safety_threshold cannot be enforced. Install psutil to enable the safety cap.
+2026-12-06 12:06:49,127 - ContinuousBatchingLogger - WARNING - Failed to warm up: no blocks allocated for num_requests = 1, num_q_tokens = 8192, past_length = 0.
+2026-12-06 12:06:49,553 - ContinuousBatchingLogger - WARNING - Failed to warm up: no blocks allocated for num_requests = 1, num_q_tokens = 8192, past_length = 0.
+{"cpu_offload_space": 0.004, "finished": 64, "total": 64}
+2026-12-06 12:07:07,370 - ContinuousBatchingLogger - WARNING - Continuous batching is much better when using flash attention. Switching from sdpa to flash_attention_3. If you need to use eager or sdpa, set `auto_switch_to_flash=False` in the continuous batching config.
+2026-12-06 12:07:07,375 - ContinuousBatchingLogger - WARNING - psutil is not available — cpu_offload_space_safety_threshold cannot be enforced. Install psutil to enable the safety cap.
+2026-12-06 12:07:07,381 - ContinuousBatchingLogger - WARNING - Failed to warm up: no blocks allocated for num_requests = 1, num_q_tokens = 8192, past_length = 0.
+2026-12-06 12:07:07,804 - ContinuousBatchingLogger - WARNING - Failed to warm up: no blocks allocated for num_requests = 1, num_q_tokens = 8192, past_length = 0.
+{"cpu_offload_space": 0.008, "finished": 64, "total": 64}
+SUMMARY {"transformers": "5.27.0.dev0", "torch": "2.14.0+cu130", "gpu": "NVIDIA A10G", "rows": [{"cpu_offload_space": 0.002, "finished": 64, "total": 64}, {"cpu_offload_space": 0.004, "finished": 64, "total": 64}, {"cpu_offload_space": 0.008, "finished": 64, "total": 64}]}

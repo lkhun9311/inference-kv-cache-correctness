@@ -94,7 +94,8 @@ By then the victims' GPU blocks were already freed.
 Reached end to end in 44 of 600 seeds.
 Reduced to [`repro_cpu_swap_reserve_crash.py`](repro_cpu_swap_reserve_crash.py): a two-sector pool, one block freed back, a reservation for two blocks raises `Cannot pop 2 leaves from a tree with 1 leaves` instead of returning `None` (exit 1).
 
-Upstream: no issue or PR found (searched `_reserve_cpu_blocks`, `try_to_free_sectors`, `pop_leaves`, `Cannot pop`, `OffloadingManager`, `cpu_offload_space`, `CachePool`, 2026-12-06).
+Upstream: reported as [transformers#51792](https://github.com/huggingface/transformers/issues/51792) on 2026-12-06, after a search for an existing report (`_reserve_cpu_blocks`, `try_to_free_sectors`, `pop_leaves`, `Cannot pop`, `OffloadingManager`, `cpu_offload_space`, `CachePool`) found none.
+On one A10G, `generate_batch` finishes 6, 8 and 2 of 64 requests on main at `cpu_offload_space` 0.002, 0.004 and 0.008 GiB, and 64 of 64 with the fix: [`gpu-kit/`](gpu-kit/), [`results/gpu-a10g-2026-12-06/`](results/gpu-a10g-2026-12-06/).
 `_reserve_cpu_blocks` is identical on `main` at `fbdb715c41`.
 
 ## Injected defects
