@@ -1,0 +1,57 @@
+# async-spec-decode
+
+Under async scheduling with speculative decoding, does any step read or write a KV slot that does not hold this request's KV?
+
+## Limits first
+
+- The drafter is `ngram_gpu`, which writes no KV. EAGLE and MTP drafters, which write KV past the query, are not modeled.
+- One pipeline stage, no KV connector, no structured output, no dynamic draft length.
+- Copy-on-write copies for sub-block prefix hits are not modeled; a seed that receives one stops and is counted as unsupported.
+- The worker side is a model of vLLM's V2 GPU model runner, written by reading that code and reviewed against it. A modeling error can hide a defect or report a false one.
+- A clean run means no mismatch on the paths the fuzzer reached, not that the cache is correct.
+
+## How it works
+
+`fuzz_async_spec.py` runs vLLM's real `AsyncScheduler` (or `Scheduler` with `--sync`) on CPU with a full-attention group and, with `--window`, a sliding-window group.
+The scheduler counts every scheduled draft as computed; the rejections reach it one or more steps later.
+`--depth` sets `async_scheduling_depth`, the number of steps in flight, and the loop processes outputs in the order `step_with_batch_queue` does.
+
+A fake worker applies each `SchedulerOutput` the way the V2 runner does:
+
+1. It overwrites the block tables of new and resumed requests and appends to the others.
+2. It keeps the GPU computed count, corrected by the rejected drafts right after sampling (`post_update`), and the optimistic CPU mirror the scheduler sends (`update_requests`).
+3. Each row reads its own last sampled token and its own drafts. Draft slots of a row that starts inside the prefill are placeholders the sampler rejects.
+4. Every row writes its KV, then every row runs attention, then every row samples, as one batched forward does.
+5. Drafts come from an n-gram proposer that follows `ngram_gpu`; a recovered token never equals the draft it replaces.
+
+A shadow records, for every physical slot, which group wrote which token's KV.
+Each slot a row reads must hold this request's KV for that position, and no row may read or write a free or null block.
+The CPU mirror must never be below the GPU count and must classify the row as prefill or decode the same way.
+
+## Results at vLLM `04493a5832`
+
+No mismatch in 162 configurations and 972 seeds of 300 steps ([`results/sweep-04493a5832.tsv`](results/sweep-04493a5832.tsv)).
+The configurations vary the block size (2, 4, 8), the window (none, 5, 16), the number of drafts (1, 2, 4), the async depth (2, 3, 4), the acceptance rate and block pressure.
+
+| | Count |
+|---|---|
+| Checked reads | 43,777,217 |
+| Draft rows | 1,657,057 |
+| Rejected drafts | 732,750 |
+| Rows the worker started behind the scheduler's optimistic count | 310,676 |
+| Resumed requests and prefix-cache hits | 174,252 |
+| Aborts | 5,384 |
+| Prefix-cache resets | 2,954 |
+
+Each injected defect is caught in every seed of a 6-seed run: the scheduler keeping rejected drafts as computed (`no_rollback`), sliding-window blocks freed without the in-flight allowance (`swa_ignore_in_flight`, with `--window`), and the worker not rolling back (`worker_no_rollback`).
+
+## Running
+
+From a vLLM checkout:
+
+```bash
+VLLM_TARGET_DEVICE=cpu PYTHONPATH=. python path/to/fuzz_async_spec.py \
+  --window 8 --spec-k 2 --depth 3 --seeds 20 --steps 300
+```
+
+The last line of output is a JSON summary. `--mutate` injects one of the defects above.
