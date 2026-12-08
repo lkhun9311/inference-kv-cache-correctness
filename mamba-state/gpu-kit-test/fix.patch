@@ -35,7 +35,7 @@ index a7215f2d2e..cebf6efbe9 100644
      """Pad a synchronously resumed request even without local running work."""
      num_spec = 3
 diff --git a/tests/v1/e2e/test_hybrid_chunked_prefill.py b/tests/v1/e2e/test_hybrid_chunked_prefill.py
-index f4dd7c5f0d..3c05d82e8a 100644
+index f4dd7c5f0d..279d10fd45 100644
 --- a/tests/v1/e2e/test_hybrid_chunked_prefill.py
 +++ b/tests/v1/e2e/test_hybrid_chunked_prefill.py
 @@ -3,6 +3,7 @@
@@ -46,15 +46,15 @@ index f4dd7c5f0d..3c05d82e8a 100644
  from tests.v1.core.utils import uniform_spec
  from vllm import SamplingParams
  from vllm.platforms import current_platform
-@@ -212,3 +213,52 @@ def test_qwen_mtp_mamba_prefix_cache_hit_is_bounded(vllm_runner, monkeypatch):
+@@ -212,3 +213,54 @@ def test_qwen_mtp_mamba_prefix_cache_hit_is_bounded(vllm_runner, monkeypatch):
              if code not in output.outputs[0].text
          ]
          assert not missed, f"{arm} cache missed access codes for prompts {missed}"
 +
 +
 +def test_ngram_one_token_prompt_joining_a_running_decode(vllm_runner):
-+    """One-token prompts that join a running speculative decode must generate
-+    what they generate alone.
++    """One-token prompts that join a running speculative decode must pass
++    `check_logprobs_close` against the same prompts run alone.
 +    Padded with placeholder drafts, they would run as first prefill chunks whose
 +    recurrent state keeps the placeholders.
 +    """
@@ -71,15 +71,17 @@ index f4dd7c5f0d..3c05d82e8a 100644
 +    ) as llm:
 +        engine = llm.get_llm().llm_engine
 +        params = SamplingParams(temperature=0.0, max_tokens=16, logprobs=2)
++        long_params = SamplingParams(temperature=0.0, max_tokens=16, ignore_eos=True)
 +
 +        def generate(token: int, join_running: bool) -> tuple:
 +            one = f"one-{token}-{join_running}"
 +            if join_running:
 +                long_prompt = {"prompt_token_ids": list(range(1000, 1200))}
-+                engine.add_request(f"long-{token}", long_prompt, params)
++                engine.add_request(f"long-{token}", long_prompt, long_params)
 +                # The long request finishes its prefill and starts decoding.
 +                for _ in range(4):
 +                    engine.step()
++                assert engine.has_unfinished_requests()
 +            engine.add_request(one, {"prompt_token_ids": [token]}, params)
 +            while engine.has_unfinished_requests():
 +                for out in engine.step():
