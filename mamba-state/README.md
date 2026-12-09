@@ -4,7 +4,8 @@ Does any forward step in a hybrid (full attention + Mamba) model start from a re
 
 ## Limits first
 
-- Async scheduling is modeled without speculative decoding only: with drafts, the worker corrects its computed count on the GPU, which is not modeled. Pipeline parallelism is not modeled.
+- Async scheduling with speculative decoding models the GPU computed count, which the worker corrects right after sampling, and the draft buffer, which starts zeroed. Pipeline parallelism is not modeled.
+- The sweep below predates that model; the async and spec decode configurations have not been swept again since.
 - The only KV connector modeled is `OffloadingConnector` with its CPU tier, one GPU block per chunk, and transfers that complete in the step they start. Sync loads are left off because of the known [vllm#70632](https://github.com/vllm-project/vllm/issues/70632).
 - The worker side is a model of vLLM's V2 GPU model runner (`mamba_hybrid.py`, `mamba_utils.py`), written by reading that code. A modeling error can hide a defect or report a false one, so a finding is reduced to a reproduction before it is reported.
 - ReplaySSM trackers and DCP are not modeled.
@@ -19,7 +20,7 @@ A fake worker applies each `SchedulerOutput` the way the GPU runner does:
 1. It updates the block tables. New and resumed requests overwrite the table. Running requests append to it.
 2. It zeroes new blocks and applies copy-on-write copies.
 3. It runs the align pre-copy from the previous running column to the new one.
-4. It runs the forward. A prefill row writes its final state, and a draft-verify row writes one state per token. Prefill checkpoints go to their detached blocks.
+4. It runs the forward. A prefill row writes its final state, and a draft-verify row writes one state per token. A row still inside the prompt runs the prefill kernels, drafts included, unless it has prior state and one real token. Prefill checkpoints go to their detached blocks.
 5. After sampling, it runs the align postprocess, which saves a block-end state that accepted drafts crossed.
 
 With `--offload`, the real `OffloadingConnector` and CPU manager run on the scheduler side.
@@ -60,6 +61,7 @@ The configurations vary the Mamba and hash block sizes (sub-block hits), the ret
 
 | Defect | Where it shows | Upstream |
 |---|---|---|
+| A one-token prompt that joins a running decode is padded with `-1` placeholder drafts; with nothing computed it runs the prefill kernels, which keep the state after the placeholders, and only the token count is rolled back | every seed that produced such a row (`padded_prefill_rows`) failed; confirmed on an A10G ([padded prompts](results/gpu-a10g-2026-12-07-padded-prompt/verdict.json), [regression test](results/gpu-a10g-2026-12-08-regression-tests-r4/)) | found by this repo; the guard is in the open [vllm#69887](https://github.com/vllm-project/vllm/pull/69887), regression test [offered there](https://github.com/vllm-project/vllm/pull/69887#issuecomment-7504240945) |
 | A deferred store reads its page after the next step zeroed or overwrote it, so a later CPU hit loads a wrong state | `--offload --num-blocks 32` on main's worker order: 3 of 20 seeds. Clean with `--drain-first` | [vllm#59409](https://github.com/vllm-project/vllm/issues/59409), fix [#59410](https://github.com/vllm-project/vllm/pull/59410), both open |
 | With sync loads, the Mamba pre-copy runs before the load fills the hit block | found by reading the runner, not modeled | [vllm#70632](https://github.com/vllm-project/vllm/issues/70632), fix [#70633](https://github.com/vllm-project/vllm/pull/70633), both open |
 | `reset_prefix_cache(reset_running_requests=True)` raises while a connector still holds blocks, including a loaded request that is not yet rescheduled | counted as `reset_refused` | [vllm#60552](https://github.com/vllm-project/vllm/issues/60552), fix [#60573](https://github.com/vllm-project/vllm/pull/60573), both open |
@@ -73,6 +75,16 @@ The configurations vary the Mamba and hash block sizes (sub-block hits), the ret
 | `revert_67717` | undoes vLLM [#67717](https://github.com/vllm-project/vllm/pull/67717), so a block a mid-block resume ran past is cached as a block-end state | 3 |
 
 Reverting [#70068](https://github.com/vllm-project/vllm/pull/70068) changes nothing: its check ran 65 times in one probe run, but the bookkeeping added by #67717 already keeps that block out of the cache.
+
+## GPU kits
+
+Findings are checked on one A10G Spot instance with the kits here; each run's results directory keeps the logs, `status.txt` with every step's exit code, and the instance's termination record.
+
+| Kit | What it runs | Runs |
+|---|---|---|
+| [`gpu-kit/`](gpu-kit/) | each one-token prompt alone and joining a decode, on main and with padding prevented, on three hybrid models | [`gpu-a10g-2026-12-07-padded-prompt`](results/gpu-a10g-2026-12-07-padded-prompt/) |
+| [`gpu-kit-logprobs/`](gpu-kit-logprobs/) | the same comparison with top-5 logprobs, to choose the tolerance of the regression test | [`gpu-a10g-2026-12-07-logprob-tolerance`](results/gpu-a10g-2026-12-07-logprob-tolerance/) |
+| [`gpu-kit-test/`](gpu-kit-test/) | the e2e and scheduler regression tests, tests only on main and with the fix | [r2](results/gpu-a10g-2026-12-07-regression-tests-r2/), [r3](results/gpu-a10g-2026-12-07-regression-tests-r3/), [r4](results/gpu-a10g-2026-12-08-regression-tests-r4/) |
 
 ## Running
 
