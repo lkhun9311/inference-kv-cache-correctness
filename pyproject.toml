@@ -1,6 +1,8 @@
 [tool.ruff]
 line-length = 130
 target-version = "py312"
+# Results directories keep evidence as it was run, including code extracted verbatim from upstream.
+extend-exclude = ["*/results/*"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]

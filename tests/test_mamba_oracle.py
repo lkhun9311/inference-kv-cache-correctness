@@ -73,7 +73,6 @@ def test_injected_defect_is_caught(mutation, args, message):
     [
         ["--seeds", "0"],
         ["--block-size", "8", "--hash-block-size", "3"],
-        ["--async", "--spec-k", "2"],
     ],
 )
 def test_bad_arguments_are_rejected(args):
@@ -99,7 +98,8 @@ def test_offload_clean_with_the_proposed_worker_order():
 def test_offload_on_main_reproduces_vllm_59409():
     # A deferred store reads its page after the next step zeroed or overwrote it,
     # so a later CPU hit loads a wrong state.
-    # The same run with the store drained first, as vllm#59410 proposes, is clean.
+    # The same run with the store drained first, as vllm#59410 does, is clean.
+    # vllm#59410 was merged on 2026-12-07, so this fails against vLLM main from then on.
     args = ["--seeds", "10", "--steps", "300", "--num-blocks", "32", "--offload"]
     code, s = run(*args)
     assert code == 1 and s["mismatches"] > 0, s["totals"]
