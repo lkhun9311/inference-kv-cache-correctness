@@ -1,5 +1,5 @@
 commit=344b412b36f3ea7c3e33bec6907fa4841716f855
-kit_repo=/home/lkhun9311/workspace/inference-kv-cache-correctness
+kit_repo=~/workspace/inference-kv-cache-correctness
 kit_path=mamba-state/gpu-kit-test
 kit_commit=c959b213663fa5cb781548b05abcc626f2827a6e
 ami_id=ami-097edab977037f65f

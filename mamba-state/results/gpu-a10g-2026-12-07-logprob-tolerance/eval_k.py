@@ -1,7 +1,7 @@
 """Evaluate check_logprobs_close at top-k for k=1..5 from recorded top-5 logprobs."""
-import json, sys, warnings
-sys.path.insert(0, "/home/lkhun9311/workspace/oss/vllm-kvcc-main")
-sys.path.insert(0, "/tmp/claude-1000/s/855155335007/scratchpad"); from clc_standalone import check_logprobs_close
+import json, os, sys, warnings
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from clc_standalone import check_logprobs_close
 warnings.simplefilter("ignore")
 
 class LP:
