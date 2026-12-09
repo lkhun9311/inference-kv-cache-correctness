@@ -25,9 +25,9 @@ A fake worker applies each `SchedulerOutput` the way the GPU runner does:
 
 With `--offload`, the real `OffloadingConnector` and CPU manager run on the scheduler side.
 The worker copies the shadow of each store's source blocks into CPU chunks when the store is submitted.
-On main, that happens at the next step's `pre_forward`, after the step zeroed and copied blocks.
+Before #59410, that happened at the next step's `pre_forward`, after the step zeroed and copied blocks; the fuzzer models that order by default.
 It also writes CPU chunks back into each async load's destination blocks after the forward.
-`--drain-first` submits stores before the step's writes instead, as [vllm#59410](https://github.com/vllm-project/vllm/pull/59410) proposes.
+`--drain-first` submits stores before the step's writes instead, as [vllm#59410](https://github.com/vllm-project/vllm/pull/59410) does (merged on 2026-12-07).
 
 With `--async`, the real `AsyncScheduler` schedules step k+1 before it sees step k's output, as the engine does.
 The worker keeps its own token list per request and runs the steps in order, as the GPU does.
@@ -62,7 +62,7 @@ The configurations vary the Mamba and hash block sizes (sub-block hits), the ret
 | Defect | Where it shows | Upstream |
 |---|---|---|
 | A one-token prompt that joins a running decode is padded with `-1` placeholder drafts; with nothing computed it runs the prefill kernels, which keep the state after the placeholders, and only the token count is rolled back | every seed that produced such a row (`padded_prefill_rows`) failed; confirmed on an A10G ([padded prompts](results/gpu-a10g-2026-12-07-padded-prompt/verdict.json), [regression test](results/gpu-a10g-2026-12-08-regression-tests-r4/)) | found by this repo; the guard is in the open [vllm#69887](https://github.com/vllm-project/vllm/pull/69887), regression test [offered there](https://github.com/vllm-project/vllm/pull/69887#issuecomment-7504240945) |
-| A deferred store reads its page after the next step zeroed or overwrote it, so a later CPU hit loads a wrong state | `--offload --num-blocks 32` on main's worker order: 3 of 20 seeds. Clean with `--drain-first` | [vllm#59409](https://github.com/vllm-project/vllm/issues/59409), fix [#59410](https://github.com/vllm-project/vllm/pull/59410), both open |
+| A deferred store reads its page after the next step zeroed or overwrote it, so a later CPU hit loads a wrong state | `--offload --num-blocks 32` on the worker order before #59410: 3 of 20 seeds. Clean with `--drain-first` | [vllm#59409](https://github.com/vllm-project/vllm/issues/59409), fixed by [#59410](https://github.com/vllm-project/vllm/pull/59410), merged 2026-12-07 |
 | With sync loads, the Mamba pre-copy runs before the load fills the hit block | found by reading the runner, not modeled | [vllm#70632](https://github.com/vllm-project/vllm/issues/70632), fix [#70633](https://github.com/vllm-project/vllm/pull/70633), both open |
 | `reset_prefix_cache(reset_running_requests=True)` raises while a connector still holds blocks, including a loaded request that is not yet rescheduled | counted as `reset_refused` | [vllm#60552](https://github.com/vllm-project/vllm/issues/60552), fix [#60573](https://github.com/vllm-project/vllm/pull/60573), both open |
 

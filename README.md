@@ -15,7 +15,7 @@ The checks drive the engine's real manager code on CPU, with no GPU and no model
 | Directory | Engine | Question |
 |---|---|---|
 | [`swa-block-lifetime/`](swa-block-lifetime/) | vLLM | With full attention and sliding-window attention sharing one cache, does any step read a freed, null or overwritten block? |
-| [`mamba-state/`](mamba-state/) | vLLM | In a hybrid attention + Mamba model with prefix caching, does any forward start from a recurrent state other than its own prefix's? Runs the real scheduler, optionally with the CPU offload connector and async scheduling with speculative decoding. Reproduces the open [vllm#59409](https://github.com/vllm-project/vllm/issues/59409) and found the padded one-token prompt defect below |
+| [`mamba-state/`](mamba-state/) | vLLM | In a hybrid attention + Mamba model with prefix caching, does any forward start from a recurrent state other than its own prefix's? Runs the real scheduler, optionally with the CPU offload connector and async scheduling with speculative decoding. Reproduces [vllm#59409](https://github.com/vllm-project/vllm/issues/59409), fixed upstream on 2026-12-07, and found the padded one-token prompt defect below |
 | [`async-spec-decode/`](async-spec-decode/) | vLLM | Under async scheduling with speculative decoding, does any step read or write a KV slot that does not hold this request's KV? Runs the real `AsyncScheduler`. No mismatch in 972 seeds |
 | [`hf-continuous-batching/`](hf-continuous-batching/) | transformers | Does any continuous-batching request read a KV slot holding another request's KV or its own stale KV? Drives the real `ContinuousBatchProcessor`. No KV mismatch in 600 seeds |
 
