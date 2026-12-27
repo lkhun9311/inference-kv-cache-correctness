@@ -75,6 +75,12 @@ The configurations vary the Mamba and hash block sizes (sub-block hits), the ret
 | `revert_67717` | undoes vLLM [#67717](https://github.com/vllm-project/vllm/pull/67717), so a block a mid-block resume ran past is cached as a block-end state | 3 |
 
 Reverting [#70068](https://github.com/vllm-project/vllm/pull/70068) changes nothing: its check ran 65 times in one probe run, but the bookkeeping added by #67717 already keeps that block out of the cache.
+A test checks that the run with this revert prints the same summary as the clean run.
+
+`ignore_in_flight` frees blocks as if no step were in flight, and the oracle does not catch it.
+At vLLM `77b6d4ea22` it changed the freeing input 583 times in 2 seeds, yet no read went wrong in four `--async` configurations of 10 seeds and 300 steps each, with and without drafts.
+This fake worker runs each step before the next one is scheduled, as the GPU does, so a block freed early is not reused until the step that read it has run.
+Whether a draft rollback could make such a free unsafe is not yet checked.
 
 ## GPU kits
 

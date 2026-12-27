@@ -1,0 +1,61 @@
+"""Check the async speculative decoding fuzzer against a vLLM checkout named by VLLM_SRC.
+
+The clean run must pass and reach the paths it models.
+Every injected defect must fail in every seed.
+A missing VLLM_SRC is an error, not a skip, so a run without vLLM cannot look like a pass.
+"""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+FUZZER = Path(__file__).resolve().parent.parent / "async-spec-decode" / "fuzz_async_spec.py"
+
+# The configuration the README documents, with a sliding-window group.
+RUN = ["--window", "8", "--spec-k", "2", "--depth", "3", "--seeds", "6", "--steps", "300"]
+
+
+def run(*args: str) -> tuple[int, dict]:
+    src = os.environ.get("VLLM_SRC")
+    if not src:
+        pytest.fail("set VLLM_SRC to a vLLM checkout")
+    src = str(Path(src).resolve())
+    env = {
+        **os.environ,
+        "PYTHONPATH": src,
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "VLLM_TARGET_DEVICE": "cpu",
+    }
+    proc = subprocess.run(
+        [sys.executable, str(FUZZER), *args],
+        cwd=src, env=env, capture_output=True, text=True, timeout=900,
+    )
+    lines = proc.stdout.strip().splitlines()
+    assert lines, f"no summary line (exit {proc.returncode}):\n{proc.stderr[-3000:]}"
+    return proc.returncode, json.loads(lines[-1])
+
+
+def test_clean_run_reaches_every_modeled_path():
+    code, s = run(*RUN)
+    assert (code, s["mismatches"]) == (0, 0), s["errors"]
+    for key in ("checked_reads", "rejected_drafts", "rows_behind_optimistic_start",
+                "resumed_or_hit", "aborts", "cache_resets"):
+        assert s["totals"].get(key, 0) > 0, f"{key} never reached: {s['totals']}"
+
+
+@pytest.mark.parametrize(
+    ("mutation", "message"),
+    [
+        ("no_rollback", "holding other KV"),
+        ("swa_ignore_in_flight", "from a free block"),
+        ("worker_no_rollback", "the worker has"),
+    ],
+)
+def test_injected_defect_is_caught_in_every_seed(mutation, message):
+    code, s = run(*RUN, "--mutate", mutation)
+    assert code == 1 and s["mismatches"] == s["seeds"], s["totals"]
+    assert any(message in e for e in s["errors"]), s["errors"]

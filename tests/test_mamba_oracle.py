@@ -68,6 +68,22 @@ def test_injected_defect_is_caught(mutation, args, message):
     assert any(message in e for e in s["errors"]), s["errors"]
 
 
+def test_revert_70068_changes_nothing():
+    # The bookkeeping added by vllm#67717 already keeps that block out of the cache.
+    args = ["--seeds", "4", "--steps", "150", *FULL]
+    assert run(*args, "--mutate", "revert_70068") == run(*args)
+
+
+def test_padded_one_token_prompt_reproduces_vllm_69887():
+    # A one-token prompt that joins a running decode is padded with placeholder drafts.
+    # Its first forward keeps the state after the placeholders.
+    # This fails against a vLLM that carries the guard of the open vllm#69887.
+    code, s = run("--seeds", "1", "--steps", "200", *FULL)
+    assert s["totals"].get("padded_prefill_rows", 0) > 0, s["totals"]
+    assert code == 1 and s["mismatches"] > 0, s["totals"]
+    assert all("reads temporal state" in e for e in s["errors"]), s["errors"]
+
+
 @pytest.mark.parametrize(
     "args",
     [
