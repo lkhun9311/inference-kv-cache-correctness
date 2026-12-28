@@ -47,7 +47,7 @@ from vllm.v1.structured_output import StructuredOutputManager
 
 NULL_BLOCK_ID = 0
 ZERO = ("zero",)
-MUTATIONS = ["no_rollback", "swa_ignore_in_flight", "worker_no_rollback", "ignore_flush"]
+MUTATIONS = ["no_rollback", "swa_ignore_in_flight", "worker_no_rollback", "ignore_flush", "hide_failed_loads"]
 
 
 class Mismatch(Exception):
@@ -79,6 +79,7 @@ class Config:
     cpu_bytes: int = 64 * 4096
     lag: int = 0  # a transfer finishes up to this many steps after it starts
     sync_load_bytes: int = 0  # sync_load_budget_bytes: loads up to this size finish before the forward
+    fail: float = 0.0  # probability that an async offload transfer fails
 
 
 @dataclass
@@ -133,6 +134,7 @@ def make_scheduler(cfg: Config) -> Scheduler:
                     "offload_prompt_only": False,
                     "sync_load_budget_bytes": cfg.sync_load_bytes,
                 },
+                kv_load_failure_policy="recompute",
             )
             if cfg.offload
             else None
@@ -197,13 +199,27 @@ class Offload:
     Stores, loads and sync loads each run on one handler that chains its transfers, so each finishes in order.
     A store therefore reads its source blocks as late as the worker allows.
     A job in `jobs_to_flush`, and a sync load, finish before the step's forward.
+    An async load leaves its destination blocks undefined until it finishes, so a read, write or
+    zeroing of one in between shows up.
+    With `fail` > 0, an async transfer fails with that probability: a failed store leaves its CPU
+    chunk undefined and a failed load its destination, and both are reported as `get_finished` does.
     This is all the scheduler may rely on, so a block it hands out while a transfer still uses it shows up.
     """
 
-    def __init__(self, sched: Scheduler, lag: int, rng: random.Random, ignore_flush: bool = False):
-        self.ignore_flush = ignore_flush
+    def __init__(
+        self,
+        sched: Scheduler,
+        lag: int,
+        rng: random.Random,
+        mutate: str | None = None,
+        fail: float = 0.0,
+    ):
+        self.ignore_flush = mutate == "ignore_flush"
+        self.hide_failed_loads = mutate == "hide_failed_loads"
+        self.fail = fail
         import inspect
 
+        from vllm.distributed.kv_transfer.kv_connector.v1.offloading import worker
         from vllm.distributed.kv_transfer.kv_connector.v1.offloading.worker import (
             OffloadingConnectorWorker,
         )
@@ -212,6 +228,14 @@ class Offload:
         self.flush_first = "unflushed_deferred" in inspect.getsource(
             OffloadingConnectorWorker.handle_preemptions
         )
+        # Where a failed load is reported: its blocks, or (older vLLM, or more than one group)
+        # its request.
+        recover = getattr(worker, "_supports_block_error_recovery", None)
+        self.block_errors = bool(recover and recover(sched.kv_cache_config))
+        self.loading: dict[int, int] = {}  # destination block -> async load job writing it
+        self.failed_jobs: set[int] = set()
+        self.failed_recving: set[str] = set()
+        self.invalid_block_ids: set[int] = set()
         cs = sched.connector.connector_scheduler
         self.group_ids = [gc.group_idx for gc in cs.config.kv_group_configs]
         self.lag = lag
@@ -244,6 +268,15 @@ class Offload:
         snap = None
         if kind == "store":
             snap = [self.read_block(w, b) for _, b, _ in self.pairs(job.src_spec, job.dst_spec)]
+        elif not job.sync:
+            for _, bid, _ in self.pairs(job.dst_spec, job.src_spec):
+                if bid == NULL_BLOCK_ID:
+                    continue
+                if bid in self.loading:
+                    raise Mismatch(f"{job.req_id}: load jobs {self.loading[bid]} and {job_id} both write block {bid}")
+                self.loading[bid] = job_id
+                for s in range(w.block_size):
+                    w.shadow[(bid, s)] = ("loading", job_id)
         self.running[job_id] = (kind, job, 0 if now else self.rng.randint(0, self.lag), snap)
         self.queues["sync" if kind == "load" and job.sync else kind].append(job_id)
 
@@ -259,6 +292,29 @@ class Offload:
 
     def finish(self, sched: Scheduler, w: Worker, job_id: int) -> None:
         kind, job, _, snap = self.running.pop(job_id)
+        async_load = kind == "load" and not job.sync
+        if async_load:
+            for _, bid, _ in self.pairs(job.dst_spec, job.src_spec):
+                self.loading.pop(bid, None)
+        if (kind == "store" or async_load) and self.fail and self.rng.random() < self.fail:
+            self.completed[job_id] = 1
+            self.failed_jobs.add(job_id)
+            if kind == "store":
+                for _, _, chunk in self.pairs(job.src_spec, job.dst_spec):
+                    self.cpu.pop(chunk, None)
+                w.bump("failed_stores")
+                return
+            w.bump("failed_loads")
+            self.finished_recving.add(job.req_id)
+            if self.hide_failed_loads:
+                return
+            if self.block_errors:
+                self.invalid_block_ids.update(
+                    b for _, b, _ in self.pairs(job.dst_spec, job.src_spec) if b != NULL_BLOCK_ID
+                )
+            else:
+                self.failed_recving.add(job.req_id)
+            return
         if kind == "store":
             for (_, bid, chunk), before in zip(self.pairs(job.src_spec, job.dst_spec), snap, strict=True):
                 got = self.read_block(w, bid)
@@ -340,12 +396,17 @@ class Offload:
         )
         from vllm.v1.outputs import KVConnectorOutput
 
-        done, self.completed = self.completed, {}
+        meta = OffloadingWorkerMetadata()
+        for job_id in self.completed:
+            meta.mark_completed(job_id, success=job_id not in self.failed_jobs)
+        self.completed, self.failed_jobs = {}, set()
         recv, self.finished_recving = self.finished_recving, set()
-        return KVConnectorOutput(
-            finished_recving=recv or None,
-            kv_connector_worker_meta=OffloadingWorkerMetadata(completed_jobs=done),
-        )
+        out = KVConnectorOutput(finished_recving=recv or None, kv_connector_worker_meta=meta)
+        if self.failed_recving:
+            out.failed_recving, self.failed_recving = self.failed_recving, set()
+        if self.invalid_block_ids:
+            out.invalid_block_ids, self.invalid_block_ids = self.invalid_block_ids, set()
+        return out
 
 
 def held(sched: Scheduler, block_id: int) -> bool:
@@ -389,7 +450,7 @@ def apply_mutation(sched: Scheduler, name: str) -> None:
         km.KVCacheManager.allocate_slots = eager
     elif name == "worker_no_rollback":
         pass  # A worker-side defect; apply_output models it.
-    elif name == "ignore_flush":
+    elif name in ("ignore_flush", "hide_failed_loads"):
         pass  # A worker-side defect; Offload models it.
     else:
         raise ValueError(name)
@@ -450,6 +511,8 @@ def apply_output(
     if offload is not None:
         offload.before_forward(sched, out, w)
     for bid in out.new_block_ids_to_zero or ():
+        if offload is not None and bid in offload.loading:
+            raise Mismatch(f"zeroes block {bid} while load job {offload.loading[bid]} writes it")
         for s in range(w.block_size):
             w.shadow[(bid, s)] = ZERO
     if out.kv_cache_block_copies:
@@ -503,6 +566,8 @@ def apply_output(
                     raise Mismatch(f"{rid}: group {g} writes position {p} into the null block")
                 if not held(sched, bid):
                     raise Mismatch(f"{rid}: group {g} writes position {p} into free block {bid}")
+                if offload is not None and bid in offload.loading:
+                    raise Mismatch(f"{rid}: group {g} writes position {p} into block {bid}, which a load writes")
                 w.shadow[(bid, p % bs)] = (g, identity(seq, p))
         w.bump("written_slots", n)
         if m:
@@ -523,7 +588,10 @@ def apply_output(
                     raise Mismatch(f"{where} from a free block")
                 got = w.shadow.get((bid, q % bs))
                 if got != (g, identity(seq, q)):
-                    who = "zeroed" if got == ZERO else "unwritten" if got is None else "other KV"
+                    who = (
+                        "zeroed" if got == ZERO else "unwritten" if got is None
+                        else "a load in flight" if got[0] == "loading" else "other KV"
+                    )
                     raise Mismatch(f"{where} holding {who}")
             w.bump("checked_reads", last - first + 1)
 
@@ -566,7 +634,7 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
     hasher = get_request_block_hasher(cfg.block_size, sha256)
     w = Worker(block_size=cfg.block_size, windows=[None] + ([cfg.window] if cfg.window else []))
     offload = (
-        Offload(sched, cfg.lag, random.Random(seed + 1), ignore_flush=mutate == "ignore_flush")
+        Offload(sched, cfg.lag, random.Random(seed + 1), mutate=mutate, fail=cfg.fail)
         if cfg.offload
         else None
     )
@@ -690,6 +758,7 @@ def main() -> int:
     ap.add_argument("--cpu-bytes", type=int, default=64 * 4096)
     ap.add_argument("--lag", type=int, default=0, help="steps a transfer may take")
     ap.add_argument("--sync-load-bytes", type=int, default=0, help="sync_load_budget_bytes")
+    ap.add_argument("--fail-rate", type=float, default=0.0, help="chance an async transfer fails")
     ap.add_argument("--mutate", choices=MUTATIONS, default=None)
     ap.add_argument("--json", default=None)
     args = ap.parse_args()
@@ -699,6 +768,10 @@ def main() -> int:
         ap.error("--lag and --sync-load-bytes must not be negative")
     if args.mutate == "ignore_flush" and not args.offload:
         ap.error("--mutate ignore_flush needs --offload")
+    if not 0 <= args.fail_rate < 1 or (args.fail_rate and not args.offload):
+        ap.error("--fail-rate must be in [0, 1) and needs --offload")
+    if args.mutate == "hide_failed_loads" and not args.fail_rate:
+        ap.error("--mutate hide_failed_loads needs --fail-rate")
     cfg = Config(
         block_size=args.block_size,
         num_blocks=args.num_blocks,
@@ -715,6 +788,7 @@ def main() -> int:
         cpu_bytes=args.cpu_bytes,
         lag=args.lag,
         sync_load_bytes=args.sync_load_bytes,
+        fail=args.fail_rate,
     )
     results = [run(s, args.steps, cfg, args.mutate) for s in range(args.seeds)]
     bad = [r for r in results if r["error"]]

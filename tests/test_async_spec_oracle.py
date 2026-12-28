@@ -77,3 +77,23 @@ def test_ignoring_jobs_to_flush_is_caught_in_every_seed():
     code, s = run(*OFFLOAD, "--mutate", "ignore_flush")
     assert code == 1 and s["mismatches"] == s["seeds"], s["totals"]
     assert any("after it was overwritten" in e for e in s["errors"]), s["errors"]
+
+
+# Async loads only, a fifth of the transfers fail; the window gives two groups, so a
+# failed load is reported by request rather than by block.
+FAILING = [*RUN, "--offload", "--lag", "3", "--fail-rate", "0.2"]
+
+
+@pytest.mark.parametrize("window", ["8", "0"])
+def test_failed_transfers_run_clean(window):
+    code, s = run(*FAILING, "--window", window)
+    assert (code, s["mismatches"]) == (0, 0), s["errors"]
+    for key in ("failed_loads", "failed_stores", "load_jobs"):
+        assert s["totals"].get(key, 0) > 0, f"{key} never reached: {s['totals']}"
+
+
+@pytest.mark.parametrize("window", ["8", "0"])
+def test_hiding_a_failed_load_is_caught_in_every_seed(window):
+    code, s = run(*FAILING, "--window", window, "--mutate", "hide_failed_loads")
+    assert code == 1 and s["mismatches"] == s["seeds"], s["totals"]
+    assert any("holding a load in flight" in e for e in s["errors"]), s["errors"]

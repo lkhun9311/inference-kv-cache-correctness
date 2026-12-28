@@ -40,10 +40,16 @@ A store fails if a source block changed between its submission and its end, and 
 Each slot a row then reads is checked as before, so a load that brought wrong KV shows up at the read.
 `--mutate ignore_flush` makes the worker ignore `jobs_to_flush`; with `--lag 3` it is caught in every seed.
 
+An async load leaves its destination blocks undefined until it finishes, so any read, write or zeroing of one before then is a mismatch.
+`--fail-rate P` fails each async transfer with probability P.
+A failed store leaves its CPU chunk undefined, so a later load of that chunk writes garbage.
+A failed load leaves its destination undefined and is reported as vLLM's worker does: by block (`invalid_block_ids`) when there is one group and vLLM has `_supports_block_error_recovery`, by request (`failed_recving`) otherwise; the scheduler runs with `kv_load_failure_policy="recompute"`.
+`--mutate hide_failed_loads` reports a failed load as finished but not as failed; it is caught in every seed, with one group and with two.
+
 At vLLM main `1a7544eed7`, 324 configurations of 6 seeds and 300 steps found no mismatch: block size 2, 4 and 8, window none, 5 and 16, 0 or 2 drafts, async depth 2 or 3 or the sync scheduler, lag 0, 2 and 5, and 24 or 64 blocks.
 They ran 407,335 stores, 64,104 loads and 39,870 flushed jobs, and checked 45,240,671 reads.
 That sweep ran before transfers were chained in order, so it allowed more orders than the real worker does; it had no sync loads.
-What the model cannot express yet: failed or rejected transfers, `reset_cache`, more than one GPU block per CPU chunk, the ON_PREEMPTION trigger, more than one worker, and partial (torn) transfers.
+What the model cannot express yet: rejected or fatal transfers, `reset_cache`, more than one GPU block per CPU chunk, the ON_PREEMPTION trigger, more than one worker, and partial (torn) transfers.
 
 ## Results at vLLM `04493a5832`
 
