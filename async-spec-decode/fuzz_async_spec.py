@@ -726,7 +726,10 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
             maybe_abort()
         if rng.random() < cfg.reset_p:
             try:
-                if sched.reset_prefix_cache(reset_running_requests=True):
+                # The engine's clearing pause also resets the connector (_reset_caches).
+                if sched.reset_prefix_cache(
+                    reset_running_requests=True, reset_connector=offload is not None
+                ):
                     w.bump("cache_resets")
             except RuntimeError as e:
                 # A block still held for the connector makes the reset raise

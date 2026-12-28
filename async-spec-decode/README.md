@@ -49,7 +49,9 @@ A failed load leaves its destination undefined and is reported as vLLM's worker 
 At vLLM main `1a7544eed7`, 324 configurations of 6 seeds and 300 steps found no mismatch: block size 2, 4 and 8, window none, 5 and 16, 0 or 2 drafts, async depth 2 or 3 or the sync scheduler, lag 0, 2 and 5, and 24 or 64 blocks.
 They ran 407,335 stores, 64,104 loads and 39,870 flushed jobs, and checked 45,240,671 reads.
 That sweep ran before transfers were chained in order, so it allowed more orders than the real worker does; it had no sync loads.
-What the model cannot express yet: rejected or fatal transfers, `reset_cache`, more than one GPU block per CPU chunk, the ON_PREEMPTION trigger, more than one worker, and partial (torn) transfers.
+With `--offload`, each reset also resets the connector, as the engine's clearing pause does (`reset_connector=True`); the connector then flushes its in-flight stores.
+A reset while a load is in flight is refused before it reaches the connector (vllm#60552), so the loads a connector reset would flush are not reached.
+What the model cannot express yet: rejected or fatal transfers, more than one GPU block per CPU chunk, the ON_PREEMPTION trigger, more than one worker, and partial (torn) transfers.
 
 ## Results at vLLM `04493a5832`
 
