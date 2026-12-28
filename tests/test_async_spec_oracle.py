@@ -61,14 +61,14 @@ def test_injected_defect_is_caught_in_every_seed(mutation, message):
     assert any(message in e for e in s["errors"]), s["errors"]
 
 
-# The CPU offload tier, with transfers that finish up to three steps late.
-OFFLOAD = [*RUN, "--offload", "--lag", "3"]
+# The CPU offload tier, with transfers that finish up to three steps late and small sync loads.
+OFFLOAD = [*RUN, "--offload", "--lag", "3", "--sync-load-bytes", "1024"]
 
 
 def test_offload_run_is_clean_and_reaches_every_transfer_path():
     code, s = run(*OFFLOAD)
     assert (code, s["mismatches"]) == (0, 0), s["errors"]
-    for key in ("store_jobs", "load_jobs", "flushed_jobs", "resumed_or_hit"):
+    for key in ("store_jobs", "load_jobs", "sync_loads", "flushed_jobs", "resumed_or_hit"):
         assert s["totals"].get(key, 0) > 0, f"{key} never reached: {s['totals']}"
 
 

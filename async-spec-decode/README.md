@@ -34,9 +34,16 @@ With `--offload`, the scheduler runs vLLM's real `OffloadingConnector` with its 
 A store is submitted at the start of the step after the one that queued it, as `prepare_store_kv` defers it.
 Each transfer finishes up to `--lag` steps after it starts and moves its data only when it finishes, so a store reads its source blocks as late as the worker allows.
 Only a job in `jobs_to_flush` and a sync load finish before the step's forward: that is all the scheduler may rely on.
+Stores, loads and sync loads each run on one handler that chains its transfers (`SingleDirectionOffloadingHandler`), so within each kind they finish in order, and flushing a job finishes the ones before it.
+`--sync-load-bytes` sets `sync_load_budget_bytes`; it is 0 by default, so without it no load is sync.
 A store fails if a source block changed between its submission and its end, and a load fails if it writes a block its request no longer holds.
 Each slot a row then reads is checked as before, so a load that brought wrong KV shows up at the read.
 `--mutate ignore_flush` makes the worker ignore `jobs_to_flush`; with `--lag 3` it is caught in every seed.
+
+At vLLM main `1a7544eed7`, 324 configurations of 6 seeds and 300 steps found no mismatch: block size 2, 4 and 8, window none, 5 and 16, 0 or 2 drafts, async depth 2 or 3 or the sync scheduler, lag 0, 2 and 5, and 24 or 64 blocks.
+They ran 407,335 stores, 64,104 loads and 39,870 flushed jobs, and checked 45,240,671 reads.
+That sweep ran before transfers were chained in order, so it allowed more orders than the real worker does; it had no sync loads.
+What the model cannot express yet: failed or rejected transfers, `reset_cache`, more than one GPU block per CPU chunk, the ON_PREEMPTION trigger, more than one worker, and partial (torn) transfers.
 
 ## Results at vLLM `04493a5832`
 

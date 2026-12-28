@@ -78,6 +78,7 @@ class Config:
     offload: bool = False  # OffloadingConnector with a CPU tier
     cpu_bytes: int = 64 * 4096
     lag: int = 0  # a transfer finishes up to this many steps after it starts
+    sync_load_bytes: int = 0  # sync_load_budget_bytes: loads up to this size finish before the forward
 
 
 @dataclass
@@ -130,6 +131,7 @@ def make_scheduler(cfg: Config) -> Scheduler:
                 kv_connector_extra_config={
                     "cpu_bytes_to_use": cfg.cpu_bytes,
                     "offload_prompt_only": False,
+                    "sync_load_budget_bytes": cfg.sync_load_bytes,
                 },
             )
             if cfg.offload
@@ -192,6 +194,7 @@ class Offload:
     The scheduler side is the real connector with the real CPU manager.
     A store is submitted at the start of the step after the one that queued it.
     A transfer may finish up to `lag` steps after it starts, and it moves its data when it finishes.
+    Stores, loads and sync loads each run on one handler that chains its transfers, so each finishes in order.
     A store therefore reads its source blocks as late as the worker allows.
     A job in `jobs_to_flush`, and a sync load, finish before the step's forward.
     This is all the scheduler may rely on, so a block it hands out while a transfer still uses it shows up.
@@ -206,6 +209,7 @@ class Offload:
         self.cpu: dict[int, tuple] = {}
         self.deferred: list = []  # store jobs queued in the last step, submitted in this one
         self.running: dict[int, tuple] = {}  # job_id -> (kind, job, steps left, snapshot)
+        self.queues: dict[str, list[int]] = {"store": [], "load": [], "sync": []}
         self.completed: dict[int, int] = {}
         self.finished_recving: set[str] = set()
 
@@ -231,6 +235,17 @@ class Offload:
         if kind == "store":
             snap = [self.read_block(w, b) for _, b, _ in self.pairs(job.src_spec, job.dst_spec)]
         self.running[job_id] = (kind, job, 0 if now else self.rng.randint(0, self.lag), snap)
+        self.queues["sync" if kind == "load" and job.sync else kind].append(job_id)
+
+    def finish_through(self, sched: Scheduler, w: Worker, job_id: int) -> None:
+        """Finish `job_id` and every job its handler started before it."""
+        kind, job = self.running[job_id][:2]
+        queue = self.queues["sync" if kind == "load" and job.sync else kind]
+        while queue:
+            head = queue.pop(0)
+            self.finish(sched, w, head)
+            if head == job_id:
+                return
 
     def finish(self, sched: Scheduler, w: Worker, job_id: int) -> None:
         kind, job, _, snap = self.running.pop(job_id)
@@ -273,21 +288,22 @@ class Offload:
         for job_id in flush:
             if job_id in self.running:
                 w.bump("flushed_jobs")
-                self.finish(sched, w, job_id)
+                self.finish_through(sched, w, job_id)
         for job_id, job in meta.load_jobs.items():
             self.start("load", job_id, job, w, now=job.sync)
             if job.sync:
                 w.bump("sync_loads")
-                self.finish(sched, w, job_id)
+                self.finish_through(sched, w, job_id)
 
     def after_forward(self, sched: Scheduler, out, w: Worker) -> None:
         meta = out.kv_connector_metadata
         if meta is not None:
             self.deferred.extend(meta.store_jobs.items())
+        for queue in self.queues.values():
+            while queue and self.running[queue[0]][2] == 0:
+                self.finish(sched, w, queue.pop(0))
         for job_id, (kind, job, left, snap) in list(self.running.items()):
-            if left == 0:
-                self.finish(sched, w, job_id)
-            else:
+            if left:
                 self.running[job_id] = (kind, job, left - 1, snap)
 
     def take_output(self):
@@ -645,6 +661,7 @@ def main() -> int:
     ap.add_argument("--offload", action="store_true", help="add an OffloadingConnector")
     ap.add_argument("--cpu-bytes", type=int, default=64 * 4096)
     ap.add_argument("--lag", type=int, default=0, help="steps a transfer may take")
+    ap.add_argument("--sync-load-bytes", type=int, default=0, help="sync_load_budget_bytes")
     ap.add_argument("--mutate", choices=MUTATIONS, default=None)
     ap.add_argument("--json", default=None)
     args = ap.parse_args()
@@ -667,6 +684,7 @@ def main() -> int:
         offload=args.offload,
         cpu_bytes=args.cpu_bytes,
         lag=args.lag,
+        sync_load_bytes=args.sync_load_bytes,
     )
     results = [run(s, args.steps, cfg, args.mutate) for s in range(args.seeds)]
     bad = [r for r in results if r["error"]]
