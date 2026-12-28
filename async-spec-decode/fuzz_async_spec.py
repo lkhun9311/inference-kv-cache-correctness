@@ -616,9 +616,11 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
             try:
                 if sched.reset_prefix_cache(reset_running_requests=True):
                     w.bump("cache_resets")
-            except RuntimeError:
+            except RuntimeError as e:
                 # A block still held for the connector makes the reset raise
                 # after it preempted the running requests (vllm#60552).
+                if offload is None or "Failed to reset KV cache" not in str(e):
+                    raise
                 w.bump("reset_refused")
         if len(finished_prompts) > 30:
             del finished_prompts[:-30]
