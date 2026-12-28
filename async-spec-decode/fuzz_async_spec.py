@@ -47,7 +47,7 @@ from vllm.v1.structured_output import StructuredOutputManager
 
 NULL_BLOCK_ID = 0
 ZERO = ("zero",)
-MUTATIONS = ["no_rollback", "swa_ignore_in_flight", "worker_no_rollback", "ignore_flush", "hide_failed_loads"]
+MUTATIONS = ["no_rollback", "swa_ignore_in_flight", "worker_no_rollback", "ignore_flush", "hide_failed_loads", "ack_early"]
 
 
 class Mismatch(Exception):
@@ -218,6 +218,8 @@ class Offload:
     ):
         self.ignore_flush = mutate == "ignore_flush"
         self.hide_failed_loads = mutate == "hide_failed_loads"
+        self.ack_early = mutate == "ack_early"  # report an async transfer done when it starts
+        self.acked: set[int] = set()
         self.fail = fail
         import inspect
 
@@ -291,6 +293,11 @@ class Offload:
                     w.shadow[(bid, s)] = ("loading", job_id)
         self.running[job_id] = (kind, job, 0 if now else self.rng.randint(0, self.lag), snap)
         self.queues["sync" if kind == "load" and job.sync else kind].append(job_id)
+        if self.ack_early and not now:
+            self.acked.add(job_id)
+            self.completed[job_id] = 1
+            if kind == "load":
+                self.finished_recving.add(job.req_id)
 
     def finish_through(self, sched: Scheduler, w: Worker, job_id: int) -> None:
         """Finish `job_id` and every job its handler started before it."""
@@ -305,6 +312,8 @@ class Offload:
     def finish(self, sched: Scheduler, w: Worker, job_id: int) -> None:
         kind, job, _, snap = self.running.pop(job_id)
         async_load = kind == "load" and not job.sync
+        acked = job_id in self.acked
+        self.acked.discard(job_id)
         if async_load:
             for _, bid, _ in self.pairs(job.dst_spec, job.src_spec):
                 self.loading.pop(bid, None)
@@ -347,9 +356,10 @@ class Offload:
                 for s in range(w.block_size):
                     w.shadow[(bid, s)] = data[s] if data is not None else ("garbage",)
             w.bump("load_jobs")
-            if not job.sync:
+            if not job.sync and not acked:
                 self.finished_recving.add(job.req_id)
-        self.completed[job_id] = 1
+        if not acked:
+            self.completed[job_id] = 1
 
     def before_forward(self, sched: Scheduler, out, w: Worker) -> None:
         meta = out.kv_connector_metadata
@@ -462,7 +472,7 @@ def apply_mutation(sched: Scheduler, name: str) -> None:
         km.KVCacheManager.allocate_slots = eager
     elif name == "worker_no_rollback":
         pass  # A worker-side defect; apply_output models it.
-    elif name in ("ignore_flush", "hide_failed_loads"):
+    elif name in ("ignore_flush", "hide_failed_loads", "ack_early"):
         pass  # A worker-side defect; Offload models it.
     else:
         raise ValueError(name)
@@ -788,6 +798,8 @@ def main() -> int:
         ap.error("--fail-rate must be in [0, 1) and needs --offload")
     if args.blocks_per_chunk < 1:
         ap.error("--blocks-per-chunk must be at least 1")
+    if args.mutate == "ack_early" and (not args.offload or args.fail_rate or not args.lag):
+        ap.error("--mutate ack_early needs --offload and --lag, and no --fail-rate")
     if args.mutate == "hide_failed_loads" and not args.fail_rate:
         ap.error("--mutate hide_failed_loads needs --fail-rate")
     cfg = Config(

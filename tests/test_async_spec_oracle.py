@@ -115,3 +115,10 @@ def test_sliding_window_chunk_with_a_null_block_reproduces_vllm_77321():
     else:
         assert s["mismatches"] == 1, s["errors"]
         assert "group 1 reads position 19" in s["errors"][0], s["errors"]
+
+
+def test_acking_a_transfer_before_its_data_moves_is_caught_in_every_seed():
+    # The scheduler frees a store's source block, or runs a loading request, once the worker
+    # reports the job done; reporting it at submission lets both happen mid-transfer.
+    code, s = run(*RUN, "--offload", "--lag", "3", "--mutate", "ack_early")
+    assert code == 1 and s["mismatches"] == s["seeds"], s["totals"]
