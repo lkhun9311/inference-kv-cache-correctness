@@ -59,3 +59,21 @@ def test_injected_defect_is_caught_in_every_seed(mutation, message):
     code, s = run(*RUN, "--mutate", mutation)
     assert code == 1 and s["mismatches"] == s["seeds"], s["totals"]
     assert any(message in e for e in s["errors"]), s["errors"]
+
+
+# The CPU offload tier, with transfers that finish up to three steps late.
+OFFLOAD = [*RUN, "--offload", "--lag", "3"]
+
+
+def test_offload_run_is_clean_and_reaches_every_transfer_path():
+    code, s = run(*OFFLOAD)
+    assert (code, s["mismatches"]) == (0, 0), s["errors"]
+    for key in ("store_jobs", "load_jobs", "flushed_jobs", "resumed_or_hit"):
+        assert s["totals"].get(key, 0) > 0, f"{key} never reached: {s['totals']}"
+
+
+def test_ignoring_jobs_to_flush_is_caught_in_every_seed():
+    # The scheduler reuses a block only after it asked the worker to flush the store reading it.
+    code, s = run(*OFFLOAD, "--mutate", "ignore_flush")
+    assert code == 1 and s["mismatches"] == s["seeds"], s["totals"]
+    assert any("after it was overwritten" in e for e in s["errors"]), s["errors"]

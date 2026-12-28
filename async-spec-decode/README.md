@@ -5,7 +5,7 @@ Under async scheduling with speculative decoding, does any step read or write a 
 ## Limits first
 
 - The drafter is `ngram_gpu`, which writes no KV. EAGLE and MTP drafters, which write KV past the query, are not modeled.
-- One pipeline stage, no KV connector, no structured output, no dynamic draft length.
+- One pipeline stage, no structured output, no dynamic draft length. The only KV connector is the CPU offload tier (`--offload`), with one worker.
 - Copy-on-write copies for sub-block prefix hits are not modeled; a seed that receives one stops and is counted as unsupported.
 - The worker side is a model of vLLM's V2 GPU model runner, written by reading that code and reviewed against it. A modeling error can hide a defect or report a false one.
 - A clean run means no mismatch on the paths the fuzzer reached, not that the cache is correct.
@@ -27,6 +27,16 @@ A fake worker applies each `SchedulerOutput` the way the V2 runner does:
 A shadow records, for every physical slot, which group wrote which token's KV.
 Each slot a row reads must hold this request's KV for that position, and no row may read or write a free or null block.
 The CPU mirror must never be below the GPU count and must classify the row as prefill or decode the same way.
+
+### The CPU offload tier
+
+With `--offload`, the scheduler runs vLLM's real `OffloadingConnector` with its real CPU manager, and the fake worker models the connector's worker side on the shadow.
+A store is submitted at the start of the step after the one that queued it, as `prepare_store_kv` defers it.
+Each transfer finishes up to `--lag` steps after it starts and moves its data only when it finishes, so a store reads its source blocks as late as the worker allows.
+Only a job in `jobs_to_flush` and a sync load finish before the step's forward: that is all the scheduler may rely on.
+A store fails if a source block changed between its submission and its end, and a load fails if it writes a block its request no longer holds.
+Each slot a row then reads is checked as before, so a load that brought wrong KV shows up at the read.
+`--mutate ignore_flush` makes the worker ignore `jobs_to_flush`; with `--lag 3` it is caught in every seed.
 
 ## Results at vLLM `04493a5832`
 
