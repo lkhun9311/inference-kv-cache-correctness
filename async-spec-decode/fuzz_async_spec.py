@@ -648,6 +648,8 @@ def main() -> int:
     args = ap.parse_args()
     if args.seeds < 1 or args.steps < 1:
         ap.error("--seeds and --steps must be at least 1")
+    if args.mutate == "ignore_flush" and not args.offload:
+        ap.error("--mutate ignore_flush needs --offload")
     cfg = Config(
         block_size=args.block_size,
         num_blocks=args.num_blocks,
