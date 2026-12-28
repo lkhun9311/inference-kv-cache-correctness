@@ -80,6 +80,7 @@ class Config:
     lag: int = 0  # a transfer finishes up to this many steps after it starts
     sync_load_bytes: int = 0  # sync_load_budget_bytes: loads up to this size finish before the forward
     fail: float = 0.0  # probability that an async offload transfer fails
+    blocks_per_chunk: int = 1  # GPU blocks per CPU chunk
 
 
 @dataclass
@@ -133,6 +134,7 @@ def make_scheduler(cfg: Config) -> Scheduler:
                     "cpu_bytes_to_use": cfg.cpu_bytes,
                     "offload_prompt_only": False,
                     "sync_load_budget_bytes": cfg.sync_load_bytes,
+                    "blocks_per_chunk": cfg.blocks_per_chunk,
                 },
                 kv_load_failure_policy="recompute",
             )
@@ -237,6 +239,7 @@ class Offload:
         self.failed_recving: set[str] = set()
         self.invalid_block_ids: set[int] = set()
         cs = sched.connector.connector_scheduler
+        self.blocks_per_chunk = cs.config.blocks_per_chunk
         self.group_ids = [gc.group_idx for gc in cs.config.kv_group_configs]
         self.lag = lag
         self.rng = rng
@@ -247,16 +250,25 @@ class Offload:
         self.completed: dict[int, int] = {}
         self.finished_recving: set[str] = set()
 
-    def pairs(self, gpu_spec, cpu_spec) -> list[tuple[int, int, int]]:
-        """(group, gpu_block_id, cpu_chunk_id), one GPU block per chunk (`iter_pointer_groups`)."""
+    def pairs(self, gpu_spec, cpu_spec) -> list[tuple[int, int, tuple[int, int]]]:
+        """(group, gpu_block_id, (cpu_chunk_id, slot)), as `iter_pointer_groups` lays them out.
+
+        A chunk holds `blocks_per_chunk` GPU blocks, and a group's first block sits at slot
+        `block_index % blocks_per_chunk` of its first chunk.
+        """
         gpu = gpu_spec.block_ids.tolist()
         chunks = cpu_spec.block_ids.tolist()
-        out, off = [], 0
-        for pos, size in enumerate(gpu_spec.group_sizes):
-            g = self.group_ids[pos]
-            out.extend((g, b, c) for b, c in zip(gpu[off : off + size], chunks[off : off + size], strict=True))
+        k = self.blocks_per_chunk
+        out, off, coff = [], 0, 0
+        for pos, (size, first) in enumerate(zip(gpu_spec.group_sizes, gpu_spec.block_indices, strict=True)):
+            if size == 0:
+                continue
+            g, skip = self.group_ids[pos], first % k
+            for j, b in enumerate(gpu[off : off + size]):
+                out.append((g, b, (chunks[coff + (skip + j) // k], (skip + j) % k)))
             off += size
-        assert off == len(gpu) == len(chunks), (off, len(gpu), len(chunks))
+            coff += -(-(size + skip) // k)
+        assert off == len(gpu) and coff == len(chunks), (off, len(gpu), coff, len(chunks))
         return out
 
     def read_block(self, w: Worker, bid: int) -> tuple:
@@ -762,6 +774,7 @@ def main() -> int:
     ap.add_argument("--lag", type=int, default=0, help="steps a transfer may take")
     ap.add_argument("--sync-load-bytes", type=int, default=0, help="sync_load_budget_bytes")
     ap.add_argument("--fail-rate", type=float, default=0.0, help="chance an async transfer fails")
+    ap.add_argument("--blocks-per-chunk", type=int, default=1, help="GPU blocks per CPU chunk")
     ap.add_argument("--mutate", choices=MUTATIONS, default=None)
     ap.add_argument("--json", default=None)
     args = ap.parse_args()
@@ -773,6 +786,8 @@ def main() -> int:
         ap.error("--mutate ignore_flush needs --offload")
     if not 0 <= args.fail_rate < 1 or (args.fail_rate and not args.offload):
         ap.error("--fail-rate must be in [0, 1) and needs --offload")
+    if args.blocks_per_chunk < 1:
+        ap.error("--blocks-per-chunk must be at least 1")
     if args.mutate == "hide_failed_loads" and not args.fail_rate:
         ap.error("--mutate hide_failed_loads needs --fail-rate")
     cfg = Config(
@@ -792,6 +807,7 @@ def main() -> int:
         lag=args.lag,
         sync_load_bytes=args.sync_load_bytes,
         fail=args.fail_rate,
+        blocks_per_chunk=args.blocks_per_chunk,
     )
     results = [run(s, args.steps, cfg, args.mutate) for s in range(args.seeds)]
     bad = [r for r in results if r["error"]]

@@ -51,7 +51,12 @@ They ran 407,335 stores, 64,104 loads and 39,870 flushed jobs, and checked 45,24
 That sweep ran before transfers were chained in order, so it allowed more orders than the real worker does; it had no sync loads.
 With `--offload`, each reset also resets the connector, as the engine's clearing pause does (`reset_connector=True`); the connector then flushes its in-flight stores.
 A reset while a load is in flight is refused before it reaches the connector (vllm#60552), so the loads a connector reset would flush are not reached.
-What the model cannot express yet: rejected or fatal transfers, more than one GPU block per CPU chunk, the ON_PREEMPTION trigger, more than one worker, and partial (torn) transfers.
+`--blocks-per-chunk K` puts K GPU blocks in one CPU chunk; a group's first block sits at slot `block_index % K` of its first chunk, as `iter_pointer_groups` lays it out.
+With K = 4, 2-token blocks and a 5-token window, the pinned vLLM stores a sliding-window chunk whose leading blocks are already null, and a shorter prefix hit later loads one of them into a block the window reads.
+That is [vllm#77321](https://github.com/vllm-project/vllm/issues/77321), reported by another user and fixed by [vllm#77329](https://github.com/vllm-project/vllm/pull/77329) (`required_suffix_blocks`).
+Its parent `00a9b287c5` failed 3 of 480 seeds across eight configurations; `ad8d071d51` failed none of the same 480, and vLLM main `1a7544eed7` none of 360.
+`test_sliding_window_chunk_with_a_null_block_reproduces_vllm_77321` expects seed 1 to fail on a vLLM without the fix and seeds 0 and 1 to pass with it.
+What the model cannot express yet: rejected or fatal transfers, the ON_PREEMPTION trigger, more than one worker, and partial (torn) transfers.
 
 ## Results at vLLM `04493a5832`
 

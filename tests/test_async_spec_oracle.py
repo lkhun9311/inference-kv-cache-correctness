@@ -97,3 +97,21 @@ def test_hiding_a_failed_load_is_caught_in_every_seed(window):
     code, s = run(*FAILING, "--window", window, "--mutate", "hide_failed_loads")
     assert code == 1 and s["mismatches"] == s["seeds"], s["totals"]
     assert any("holding a load in flight" in e for e in s["errors"]), s["errors"]
+
+
+def test_sliding_window_chunk_with_a_null_block_reproduces_vllm_77321():
+    # Four 2-token blocks per CPU chunk and a 5-token window: a chunk is stored while its
+    # leading window blocks are already null, and a shorter prefix hit later loads one.
+    # vllm#77329 (required_suffix_blocks) refuses such chunks.
+    state = Path(os.environ["VLLM_SRC"], "vllm/distributed/kv_transfer/kv_connector/v1/offloading/state.py")
+    fixed = state.exists() and "required_suffix_blocks" in state.read_text()
+    code, s = run(
+        "--offload", "--lag", "3", "--spec-k", "2", "--sync", "--block-size", "2",
+        "--window", "5", "--num-blocks", "64", "--blocks-per-chunk", "4",
+        "--seeds", "2", "--steps", "300",
+    )
+    if fixed:
+        assert (code, s["mismatches"]) == (0, 0), s["errors"]
+    else:
+        assert s["mismatches"] == 1, s["errors"]
+        assert "group 1 reads position 19" in s["errors"][0], s["errors"]
