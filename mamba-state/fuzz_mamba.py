@@ -44,6 +44,7 @@ from vllm.v1.core.single_type_kv_cache_manager import MambaManager
 from vllm.v1.kv_cache_interface import (
     AttentionSpec,
     KVCacheConfig,
+    KVCacheStage,
     MambaSpec,
 )
 from vllm.v1.outputs import DraftTokenIds, ModelRunnerOutput
@@ -191,6 +192,17 @@ def make_scheduler(cfg: Config) -> Scheduler:
             ),
         ],
     )
+    if hasattr(kv_cache_config, "global_kv_cache_groups"):
+        # Since vllm#71176 planning sets these; on older commits the config derives them.
+        groups = kv_cache_config.kv_cache_groups
+        kv_cache_config.global_kv_cache_groups = tuple(groups)
+        kv_cache_config.pipeline_stages = (
+            KVCacheStage(
+                bytes_per_block=sum(g.page_size_bytes for g in groups),
+                layers=frozenset(name for g in groups for name in g.layer_names),
+            ),
+        )
+        kv_cache_config.needs_kv_cache_zeroing = True
     # Resolve the block sizes and hit alignment the way EngineCore does,
     # so the scheduler, the request hasher and the connector agree.
     sched_bs, hash_bs = resolve_kv_cache_block_sizes(kv_cache_config, vllm_config)

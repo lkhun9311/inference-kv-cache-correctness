@@ -74,14 +74,18 @@ def test_revert_70068_changes_nothing():
     assert run(*args, "--mutate", "revert_70068") == run(*args)
 
 
-def test_padded_one_token_prompt_reproduces_vllm_69887():
+def test_padded_one_token_prompt_reproduces_vllm_69887(tmp_path):
     # A one-token prompt that joins a running decode is padded with placeholder drafts.
     # Its first forward keeps the state after the placeholders.
+    # Exactly the seeds that produce such a row fail.
     # This fails against a vLLM that carries the guard of the open vllm#69887.
-    code, s = run("--seeds", "1", "--steps", "200", *FULL)
-    assert s["totals"].get("padded_prefill_rows", 0) > 0, s["totals"]
-    assert code == 1 and s["mismatches"] > 0, s["totals"]
-    assert all("reads temporal state" in e for e in s["errors"]), s["errors"]
+    out = tmp_path / "padded.json"
+    code, s = run("--seeds", "10", "--steps", "300", *FULL, "--json", str(out))
+    results = json.loads(out.read_text())["results"]
+    padded = {r["seed"] for r in results if r["stats"].get("padded_prefill_rows", 0)}
+    failed = {r["seed"] for r in results if r["error"]}
+    assert padded and padded == failed, (padded, failed)
+    assert code == 1 and all("reads temporal state" in e for e in s["errors"]), s["errors"]
 
 
 @pytest.mark.parametrize(
@@ -115,7 +119,7 @@ def test_offload_on_main_reproduces_vllm_59409():
     # A deferred store reads its page after the next step zeroed or overwrote it,
     # so a later CPU hit loads a wrong state.
     # The same run with the store drained first, as vllm#59410 does, is clean.
-    # vllm#59410 was merged on 2026-12-07, so this fails against vLLM main from then on.
+    # vllm#59410 changed the worker, which this fuzzer models itself, so this passes on any vLLM.
     args = ["--seeds", "10", "--steps", "300", "--num-blocks", "32", "--offload"]
     code, s = run(*args)
     assert code == 1 and s["mismatches"] > 0, s["totals"]

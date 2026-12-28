@@ -103,19 +103,19 @@ def apply_mutation(name: str | None) -> None:
             if freed:
                 self.block_pool.free_blocks(freed)
 
-        orig_free = m.SlidingWindowManager.free
+        orig_pop = m.SlidingWindowManager.pop_blocks_for_free
 
-        def free(self, request_id):
+        def pop_blocks_for_free(self, request_id):
             # Null the entries already released so the final free does not drop them a second time.
             blocks = self.req_to_blocks.get(request_id)
             for i in released.pop((id(self), request_id), ()):
                 if blocks is not None and i < len(blocks):
                     blocks[i] = self._null_block
-            return orig_free(self, request_id)
+            return orig_pop(self, request_id)
 
         m.SlidingWindowManager.get_num_skipped_tokens = early_keep
         m.SlidingWindowManager._remove_blocks_in_range = free_keep
-        m.SlidingWindowManager.free = free
+        m.SlidingWindowManager.pop_blocks_for_free = pop_blocks_for_free
     elif name == "group_alias":
         # Give the second SWA group the first SWA group's blocks.
         from vllm.v1.core import kv_cache_manager as km
@@ -168,7 +168,7 @@ def check_mutation_targets() -> None:
 
     for owner, name in [(m.SlidingWindowManager, "get_num_skipped_tokens"),
                         (m.SlidingWindowManager, "_remove_blocks_in_range"),
-                        (m.SlidingWindowManager, "free"),
+                        (m.SlidingWindowManager, "pop_blocks_for_free"),
                         (m.SlidingWindowManager, "sliding_window_reach"),
                         (m.SlidingWindowManager, "find_longest_cache_hit"),
                         (km.KVCacheManager, "get_blocks"),
