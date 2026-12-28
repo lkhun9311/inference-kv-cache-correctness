@@ -202,6 +202,16 @@ class Offload:
 
     def __init__(self, sched: Scheduler, lag: int, rng: random.Random, ignore_flush: bool = False):
         self.ignore_flush = ignore_flush
+        import inspect
+
+        from vllm.distributed.kv_transfer.kv_connector.v1.offloading.worker import (
+            OffloadingConnectorWorker,
+        )
+
+        # vLLM main submits flushed stores ahead of the other deferred ones.
+        self.flush_first = "unflushed_deferred" in inspect.getsource(
+            OffloadingConnectorWorker.handle_preemptions
+        )
         cs = sched.connector.connector_scheduler
         self.group_ids = [gc.group_idx for gc in cs.config.kv_group_configs]
         self.lag = lag
@@ -278,17 +288,35 @@ class Offload:
         if meta is None:
             return
         flush = set() if self.ignore_flush else set(meta.jobs_to_flush or ())
+        flushed = []
         for job_id in flush:
             job = meta.store_jobs.pop(job_id, None)
             if job is not None:
-                self.deferred.append((job_id, job))
-        for job_id, job in self.deferred:
-            self.start("store", job_id, job, w, now=False)
+                flushed.append((job_id, job))
+        if self.flush_first:
+            # vLLM main: deferred stores being flushed, then flushed loads, then this
+            # step's flushed stores; other deferred stores go after the wait.
+            deferred = [d for d in self.deferred if d[0] in flush]
+            later = [d for d in self.deferred if d[0] not in flush]
+        else:
+            # Older revisions submit every deferred store, then wait on the flushed jobs.
+            deferred, later = self.deferred + flushed, []
+            flushed = []
         self.deferred = []
+        for job_id, job in deferred:
+            self.start("store", job_id, job, w, now=False)
+        for job_id in flush:
+            if job_id in self.running and self.running[job_id][0] == "load":
+                w.bump("flushed_jobs")
+                self.finish_through(sched, w, job_id)
+        for job_id, job in flushed:
+            self.start("store", job_id, job, w, now=False)
         for job_id in flush:
             if job_id in self.running:
                 w.bump("flushed_jobs")
                 self.finish_through(sched, w, job_id)
+        for job_id, job in later:
+            self.start("store", job_id, job, w, now=False)
         for job_id, job in meta.load_jobs.items():
             self.start("load", job_id, job, w, now=job.sync)
             if job.sync:
