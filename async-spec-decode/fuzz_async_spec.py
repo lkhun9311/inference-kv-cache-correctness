@@ -695,6 +695,8 @@ def main() -> int:
     args = ap.parse_args()
     if args.seeds < 1 or args.steps < 1:
         ap.error("--seeds and --steps must be at least 1")
+    if args.lag < 0 or args.sync_load_bytes < 0:
+        ap.error("--lag and --sync-load-bytes must not be negative")
     if args.mutate == "ignore_flush" and not args.offload:
         ap.error("--mutate ignore_flush needs --offload")
     cfg = Config(
