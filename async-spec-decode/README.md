@@ -63,7 +63,7 @@ Both flags need a vLLM that handles these outcomes (`_rejected_loads` in the off
 
 `evicted_under_load` in the summary counts the CPU chunks the scheduler hands to a new store while a load that is not being flushed still reads them.
 It should be 0, since a load pins its chunks until it completes.
-With those pins dropped (a local probe, not a mutation), it rose to 6 and 18 in two 6-seed runs, and the reads caught the wrong KV.
+With those pins dropped (a local probe, not a mutation), it rose to 4 and 7 in two 6-seed runs (`--lag 8`, `--cpu-bytes` 16384 and 32768), and the reads caught the wrong KV.
 
 At vLLM main `1a7544eed7`, 324 configurations of 6 seeds and 300 steps found no mismatch: block size 2, 4 and 8, window none, 5 and 16, 0 or 2 drafts, async depth 2 or 3 or the sync scheduler, lag 0, 2 and 5, and 24 or 64 blocks.
 They ran 407,335 stores, 64,104 loads and 39,870 flushed jobs, and checked 45,240,671 reads.
@@ -83,8 +83,8 @@ The store's source blocks are already free, so a block this step reuses must be 
 The fuzzer counts each step's `preempted_req_ids` (`preemptions`) and the preemption stores the worker received (`preemption_stores`).
 `--mutate preempt_store_unfenced` drops a new preemption store from the step's `jobs_to_flush`, as a scheduler that scanned the fences before creating the store would; the store then reads a block the forward has overwritten.
 With `--max-seqs 8 --max-tokens 32 --max-prompt 20 --lag 3` and the window, at vLLM main `1a7544eed7` the mutation is caught in 6 of 6 seeds and in 17 of 20; in the other three seeds no preemption store had a source block the same step wrote.
-The clean run of 20 seeds had 323 preemptions, 245 preemption stores, 153 flushed jobs and 401 loads, and checked 419,034 reads.
-32 configurations of 6 seeds with the same request mix (window none or 8, async or sync, lag 0 or 3, 1 or 2 blocks per chunk, fail rate 0 or 0.2) found no mismatch in 4,623 preemptions, 2,963 preemption stores and 5,638,162 checked reads.
+One clean run of 20 seeds had 318 preemptions, 244 preemption stores, 153 flushed jobs and 399 loads, and checked 419,917 reads.
+32 configurations of 6 seeds with the same request mix (window none or 8, async or sync, lag 0 or 3, 1 or 2 blocks per chunk, fail rate 0 or 0.2) found no mismatch in 4,648 preemptions, 2,958 preemption stores and 5,643,459 checked reads.
 What the model cannot express yet: more than one worker, and partial (torn) transfers.
 
 ## Results at vLLM `04493a5832`
