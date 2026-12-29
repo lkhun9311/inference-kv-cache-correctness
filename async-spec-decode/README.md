@@ -47,6 +47,24 @@ A failed load leaves its destination undefined and is reported as vLLM's worker 
 `--mutate hide_failed_loads` reports a failed load as finished but not as failed; it is caught in every seed, with one group and with two.
 `--mutate ack_early` reports every async transfer done when it is submitted, while its data still moves later; it is caught in every seed, as a store reading an overwritten block or a read of a block still loading.
 
+`--reject-rate P` makes the worker refuse to submit each load with probability P, as `submit_load` returning False does: nothing is copied, and vLLM's worker reports the load failed (by block or by request, as above) and in `finished_recving` of the same step.
+vLLM's CPU worker refuses a load only after its load direction failed fatally, which then raises; the flag exercises the connector's handling of a refusal, which the `OffloadingWorker` contract allows any backend.
+A refused sync load raises in vLLM's worker, so it ends the seed as an expected crash (`rejected_sync_load_crashes`).
+A request waiting for KV must have a load in flight or be marked received within `depth + 3` steps of its load leaving the worker.
+`--mutate drop_rejected_load` leaves a refused load out of `finished_recving`; the request is never marked received, and it is caught in every seed, with one group and with two.
+
+`--fatal-rate P` fails each finishing transfer fatally with probability P, as the CPU handler does once its copy mechanism gives up.
+A fatal store kills the store direction for the rest of the seed: it and every store still queued are reported with `fatal=True`, and every later store is refused (`rejected_stores`).
+The scheduler must quarantine a fatal store's chunks: a chunk that is back in the CPU manager's free pool, or handed to a new store, is a mismatch.
+A fatal store that a cache reset already flushed is not quarantined; vLLM frees its chunks and warns to restart the engine, and the fuzzer counts it (`fatal_stores_after_reset`).
+A fatal load makes vLLM's worker raise, because the copy may still write its destination; the fuzzer ends the seed there as an expected crash (`fatal_load_crashes`, and `crashes` in the summary), not a mismatch.
+`--mutate release_fatal_store` makes the CPU manager free a fatal store's chunks as if the store had only failed; it is caught in every seed.
+Both flags need a vLLM that handles these outcomes (`_rejected_loads` in the offload worker, `fatal_jobs` in its metadata); on an older one the fuzzer refuses them.
+
+`evicted_under_load` in the summary counts the CPU chunks the scheduler hands to a new store while a load that is not being flushed still reads them.
+It should be 0, since a load pins its chunks until it completes.
+With those pins dropped (a local probe, not a mutation), it rose to 6 and 18 in two 6-seed runs, and the reads caught the wrong KV.
+
 At vLLM main `1a7544eed7`, 324 configurations of 6 seeds and 300 steps found no mismatch: block size 2, 4 and 8, window none, 5 and 16, 0 or 2 drafts, async depth 2 or 3 or the sync scheduler, lag 0, 2 and 5, and 24 or 64 blocks.
 They ran 407,335 stores, 64,104 loads and 39,870 flushed jobs, and checked 45,240,671 reads.
 That sweep ran before transfers were chained in order, so it allowed more orders than the real worker does; it had no sync loads.
@@ -67,7 +85,7 @@ The fuzzer counts each step's `preempted_req_ids` (`preemptions`) and the preemp
 With `--max-seqs 8 --max-tokens 32 --max-prompt 20 --lag 3` and the window, at vLLM main `1a7544eed7` the mutation is caught in 6 of 6 seeds and in 17 of 20; in the other three seeds no preemption store had a source block the same step wrote.
 The clean run of 20 seeds had 323 preemptions, 245 preemption stores, 153 flushed jobs and 401 loads, and checked 419,034 reads.
 32 configurations of 6 seeds with the same request mix (window none or 8, async or sync, lag 0 or 3, 1 or 2 blocks per chunk, fail rate 0 or 0.2) found no mismatch in 4,623 preemptions, 2,963 preemption stores and 5,638,162 checked reads.
-What the model cannot express yet: rejected or fatal transfers, more than one worker, and partial (torn) transfers.
+What the model cannot express yet: more than one worker, and partial (torn) transfers.
 
 ## Results at vLLM `04493a5832`
 

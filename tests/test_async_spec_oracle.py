@@ -78,6 +78,7 @@ def test_offload_run_is_clean_and_reaches_every_transfer_path():
     assert (code, s["mismatches"]) == (0, 0), s["errors"]
     for key in ("store_jobs", "load_jobs", "sync_loads", "flushed_jobs", "resumed_or_hit"):
         assert s["totals"].get(key, 0) > 0, f"{key} never reached: {s['totals']}"
+    assert s["evicted_under_load"] == 0, s["totals"]
 
 
 def test_ignoring_jobs_to_flush_is_caught_in_every_seed():
@@ -162,3 +163,69 @@ def test_unfenced_preemption_store_is_caught_in_every_seed():
     code, s = run(*PREEMPT, "--mutate", "preempt_store_unfenced")
     assert code == 1 and s["mismatches"] == s["seeds"], s["totals"]
     assert any("after it was overwritten" in e for e in s["errors"]), s["errors"]
+
+
+def offload_source(name: str) -> str:
+    return Path(vllm_src(), "vllm/distributed/kv_transfer/kv_connector/v1/offloading", name).read_text()
+
+
+def refused_without(flag: str, *args: str) -> bool:
+    """True if this vLLM predates the contract `flag` needs; the fuzzer must then refuse it."""
+    needs = {"--reject-rate": ("worker.py", "_rejected_loads"), "--fatal-rate": ("common.py", "fatal_jobs")}
+    name, marker = needs[flag]
+    if marker in offload_source(name):
+        return False
+    proc = fuzz(*args)
+    assert proc.returncode == 2 and f"{flag} needs a vLLM" in proc.stderr, proc.stderr[-2000:]
+    return True
+
+
+# A fifth of the loads are refused at submission (vLLM's worker reports them since `_rejected_loads`).
+REJECTING = [*RUN, "--offload", "--lag", "3", "--reject-rate", "0.2"]
+
+
+@pytest.mark.parametrize("window", ["8", "0"])
+def test_rejected_loads_run_clean(window):
+    args = (*REJECTING, "--window", window)
+    if refused_without("--reject-rate", *args):
+        return
+    code, s = run(*args)
+    assert (code, s["mismatches"]) == (0, 0), s["errors"]
+    for key in ("rejected_loads", "load_jobs"):
+        assert s["totals"].get(key, 0) > 0, f"{key} never reached: {s['totals']}"
+    assert s["evicted_under_load"] == 0, s["totals"]
+
+
+@pytest.mark.parametrize("window", ["8", "0"])
+def test_dropping_a_rejected_load_from_finished_recving_is_caught_in_every_seed(window):
+    args = (*REJECTING, "--window", window, "--mutate", "drop_rejected_load")
+    if refused_without("--reject-rate", *args):
+        return
+    code, s = run(*args)
+    assert code == 1 and s["mismatches"] == s["seeds"], s["totals"]
+    assert all("not marked received" in e for e in s["errors"]), s["errors"]
+
+
+# One finishing transfer in fifty fails fatally: a fatal store kills the store direction, and a
+# fatal load ends its seed as the crash vLLM's worker raises.
+FATAL = [*RUN, "--offload", "--lag", "3", "--fatal-rate", "0.02"]
+
+
+def test_fatal_transfers_run_clean():
+    if refused_without("--fatal-rate", *FATAL):
+        return
+    code, s = run(*FATAL)
+    assert (code, s["mismatches"]) == (0, 0), s["errors"]
+    for key in ("fatal_stores", "rejected_stores", "fatal_load_crashes", "load_jobs"):
+        assert s["totals"].get(key, 0) > 0, f"{key} never reached: {s['totals']}"
+    assert s["crashes"] == s["totals"]["fatal_load_crashes"], s
+    assert s["evicted_under_load"] == 0, s["totals"]
+
+
+def test_releasing_a_fatal_store_is_caught_in_every_seed():
+    args = (*FATAL, "--mutate", "release_fatal_store")
+    if refused_without("--fatal-rate", *args):
+        return
+    code, s = run(*args)
+    assert code == 1 and s["mismatches"] == s["seeds"], s["totals"]
+    assert all("fatal store job" in e for e in s["errors"]), s["errors"]

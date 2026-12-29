@@ -47,8 +47,10 @@ from vllm.v1.structured_output import StructuredOutputManager
 
 NULL_BLOCK_ID = 0
 ZERO = ("zero",)
-MUTATIONS = ["no_rollback", "swa_ignore_in_flight", "worker_no_rollback", "ignore_flush", "hide_failed_loads", "ack_early",
-             "preempt_store_unfenced"]
+MUTATIONS = [
+    "no_rollback", "swa_ignore_in_flight", "worker_no_rollback", "ignore_flush", "hide_failed_loads",
+    "ack_early", "preempt_store_unfenced", "drop_rejected_load", "release_fatal_store",
+]
 
 
 class Mismatch(Exception):
@@ -57,6 +59,14 @@ class Mismatch(Exception):
 
 class Unsupported(Exception):
     """The scheduler sent something the worker model does not cover."""
+
+
+class Crash(Exception):
+    """vLLM's worker raises here by design; the engine would stop, so the seed ends."""
+
+    def __init__(self, stat: str, message: str):
+        super().__init__(message)
+        self.stat = stat
 
 
 @dataclass
@@ -83,6 +93,8 @@ class Config:
     fail: float = 0.0  # probability that an async offload transfer fails
     blocks_per_chunk: int = 1  # GPU blocks per CPU chunk
     store_trigger: str = "on_compute"  # the offload extra config `store_trigger`
+    reject: float = 0.0  # probability that the worker refuses to submit a load
+    fatal: float = 0.0  # probability that a finishing transfer fails fatally
 
 
 @dataclass
@@ -227,6 +239,14 @@ class Offload:
     With store_trigger="on_preemption", a store is submitted in the step that queued it, before the
     forward and after the flushed jobs, as `handle_preemptions` queues it.
     Its source blocks are already free, so only `jobs_to_flush` keeps them from being overwritten first.
+    With `reject` > 0, the worker refuses to submit a load with that probability, as
+    `submit_load` returning False makes vLLM's worker do: nothing is copied, and the load is
+    reported failed and finished in the same step.
+    With `fatal` > 0, a finishing transfer fails fatally with that probability, as the CPU handler does
+    once its copy mechanism gives up.
+    A fatal store kills the store direction: it and every store still queued are reported fatal, their
+    chunks must never be handed out again, and every later store is refused.
+    A fatal load makes vLLM's worker raise, so the seed ends as an expected crash.
     """
 
     def __init__(
@@ -236,12 +256,21 @@ class Offload:
         rng: random.Random,
         mutate: str | None = None,
         fail: float = 0.0,
+        reject: float = 0.0,
+        fatal: float = 0.0,
     ):
         self.ignore_flush = mutate == "ignore_flush"
         self.hide_failed_loads = mutate == "hide_failed_loads"
         self.ack_early = mutate == "ack_early"  # report an async transfer done when it starts
+        self.drop_rejected_load = mutate == "drop_rejected_load"
         self.acked: set[int] = set()
         self.fail = fail
+        self.reject = reject
+        self.fatal = fatal
+        self.store_dead = False
+        self.fatal_jobs: set[int] = set()
+        self.quarantined: dict[int, int] = {}  # CPU chunk -> fatal store job that may still write it
+        self.cs = sched.connector.connector_scheduler
         import inspect
 
         from vllm.distributed.kv_transfer.kv_connector.v1.offloading import worker
@@ -302,7 +331,81 @@ class Offload:
             return ("null",) * w.block_size
         return tuple(w.shadow.get((bid, s)) for s in range(w.block_size))
 
+    def report_failed_load(self, job) -> None:
+        """Report a failed load as `_finish_failed_load` does: by block or by request."""
+        if self.block_errors:
+            self.invalid_block_ids.update(
+                b for _, b, _ in self.pairs(job.dst_spec, job.src_spec) if b != NULL_BLOCK_ID
+            )
+        else:
+            self.failed_recving.add(job.req_id)
+
+    def check_new_stores(self, meta, w: Worker) -> None:
+        """Check the CPU chunks the scheduler hands to this step's new stores, and its free pool."""
+        for c in set(self.quarantined).intersection(getattr(self.cs.manager, "_free_list", ())):
+            raise Mismatch(f"CPU chunk {c}, which fatal store job {self.quarantined[c]} may still write, is free")
+        flushed = meta.jobs_to_flush or set()
+        # The worker finishes a flushed load before it submits any store of this step.
+        reading = {
+            c
+            for job_id, (kind, job, _, _) in self.running.items()
+            if kind == "load" and job_id not in flushed
+            for c in job.src_spec.block_ids.tolist()
+        }
+        for job_id, job in meta.store_jobs.items():
+            for c in job.dst_spec.block_ids.tolist():
+                if c in self.quarantined:
+                    raise Mismatch(
+                        f"{job.req_id}: store job {job_id} reuses CPU chunk {c}, which fatal"
+                        f" store job {self.quarantined[c]} may still write"
+                    )
+                if c in reading:
+                    w.bump("evicted_under_load")
+
+    def kill_store_direction(self, job_id: int, job, w: Worker) -> None:
+        """A fatal store: report it and every queued store fatal, and refuse later stores."""
+        self.store_dead = True
+        victims = [(job_id, job)] + [(j, self.running.pop(j)[1]) for j in self.queues["store"]]
+        self.queues["store"].clear()
+        stale = getattr(self.cs, "_stale_job_threshold", 0)
+        for jid, jb in victims:
+            self.completed[jid] = 1
+            self.failed_jobs.add(jid)
+            self.fatal_jobs.add(jid)
+            w.bump("fatal_stores")
+            for _, _, chunk in self.pairs(jb.src_spec, jb.dst_spec):
+                self.cpu.pop(chunk, None)
+            if jid < stale:
+                # A store a reset already flushed: vLLM frees its chunks and warns to restart.
+                w.bump("fatal_stores_after_reset")
+                continue
+            for c in jb.dst_spec.block_ids.tolist():
+                self.quarantined[c] = jid
+
+    def on_connector_reset(self, unprocessed: set[int], w: Worker) -> None:
+        """A reset drops the fatal reports the scheduler had not processed yet, as stale."""
+        stale = {jid for jid in self.quarantined.values() if jid in unprocessed}
+        self.quarantined = {c: jid for c, jid in self.quarantined.items() if jid not in stale}
+        if stale:
+            w.bump("fatal_stores_after_reset", len(stale))
+
     def start(self, kind: str, job_id: int, job, w: Worker, now: bool) -> None:
+        if kind == "store" and self.store_dead:
+            # `submit_store` returns False once the direction is fatal.
+            self.completed[job_id] = 1
+            self.failed_jobs.add(job_id)
+            w.bump("rejected_stores")
+            return
+        if kind == "load" and self.reject and self.rng.random() < self.reject:
+            if job.sync:
+                raise Crash("rejected_sync_load_crashes", f"sync load job {job_id} was refused")
+            self.completed[job_id] = 1
+            self.failed_jobs.add(job_id)
+            w.bump("rejected_loads")
+            if not self.drop_rejected_load:
+                self.finished_recving.add(job.req_id)
+            self.report_failed_load(job)
+            return
         snap = None
         if kind == "store":
             snap = [self.read_block(w, b) for _, b, _ in self.pairs(job.src_spec, job.dst_spec)]
@@ -338,6 +441,12 @@ class Offload:
         async_load = kind == "load" and not job.sync
         acked = job_id in self.acked
         self.acked.discard(job_id)
+        if self.fatal and self.rng.random() < self.fatal:
+            if kind == "load":
+                # The copy may still write the destination, so vLLM's worker raises.
+                raise Crash("fatal_load_crashes", f"{job.req_id}: load job {job_id} failed fatally")
+            self.kill_store_direction(job_id, job, w)
+            return
         if async_load:
             for _, bid, _ in self.pairs(job.dst_spec, job.src_spec):
                 self.loading.pop(bid, None)
@@ -351,14 +460,8 @@ class Offload:
                 return
             w.bump("failed_loads")
             self.finished_recving.add(job.req_id)
-            if self.hide_failed_loads:
-                return
-            if self.block_errors:
-                self.invalid_block_ids.update(
-                    b for _, b, _ in self.pairs(job.dst_spec, job.src_spec) if b != NULL_BLOCK_ID
-                )
-            else:
-                self.failed_recving.add(job.req_id)
+            if not self.hide_failed_loads:
+                self.report_failed_load(job)
             return
         if kind == "store":
             for (_, bid, chunk), before in zip(self.pairs(job.src_spec, job.dst_spec), snap, strict=True):
@@ -389,6 +492,7 @@ class Offload:
         meta = out.kv_connector_metadata
         if meta is None:
             return
+        self.check_new_stores(meta, w)
         flush = set() if self.ignore_flush else set(meta.jobs_to_flush or ())
         flushed = []
         for job_id in flush:
@@ -450,8 +554,11 @@ class Offload:
 
         meta = OffloadingWorkerMetadata()
         for job_id in self.completed:
-            meta.mark_completed(job_id, success=job_id not in self.failed_jobs)
-        self.completed, self.failed_jobs = {}, set()
+            if job_id in self.fatal_jobs:
+                meta.mark_completed(job_id, success=False, fatal=True)
+            else:
+                meta.mark_completed(job_id, success=job_id not in self.failed_jobs)
+        self.completed, self.failed_jobs, self.fatal_jobs = {}, set(), set()
         recv, self.finished_recving = self.finished_recving, set()
         out = KVConnectorOutput(finished_recving=recv or None, kv_connector_worker_meta=meta)
         if self.failed_recving:
@@ -515,10 +622,34 @@ def apply_mutation(sched: Scheduler, name: str) -> None:
             return job_id
 
         cs._track_store_job = unfenced
-    elif name in ("ignore_flush", "hide_failed_loads", "ack_early"):
+    elif name in ("ignore_flush", "hide_failed_loads", "ack_early", "drop_rejected_load"):
         pass  # A worker-side defect; Offload models it.
+    elif name == "release_fatal_store":
+        # The CPU manager frees a fatal store's chunks as if the store had merely failed.
+        from vllm.v1.kv_offload.cpu.manager import CPUOffloadingManager
+
+        def release(self, keys):
+            self._complete_store(keys, None, None, success=False)
+
+        CPUOffloadingManager.quarantine_store = release
     else:
         raise ValueError(name)
+
+
+def check_waiting(sched: Scheduler, offload: Offload, waited: dict, limit: int) -> None:
+    """A request waiting for KV must have a load in flight, or be marked received within `limit` steps.
+
+    The scheduler may leave a received request waiting while the batch is full, so only the mark counts.
+    """
+    loading = {job.req_id for kind, job, _, _ in offload.running.values() if kind == "load"}
+    received = sched.finished_recving_kv_req_ids
+    for rid, req in sched.requests.items():
+        if req.status != RequestStatus.WAITING_FOR_REMOTE_KVS or rid in loading or rid in received:
+            waited.pop(rid, None)
+            continue
+        waited[rid] = waited.get(rid, 0) + 1
+        if waited[rid] > limit:
+            raise Mismatch(f"{rid}: not marked received {waited[rid]} steps after its load left the worker")
 
 
 def ngram_propose(seq: list[int], k: int, max_n: int) -> list[int]:
@@ -701,10 +832,15 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
     hasher = get_request_block_hasher(cfg.block_size, sha256)
     w = Worker(block_size=cfg.block_size, windows=[None] + ([cfg.window] if cfg.window else []))
     offload = (
-        Offload(sched, cfg.lag, random.Random(seed + 1), mutate=mutate, fail=cfg.fail)
+        Offload(
+            sched, cfg.lag, random.Random(seed + 1), mutate=mutate, fail=cfg.fail,
+            reject=cfg.reject, fatal=cfg.fatal,
+        )
         if cfg.offload
         else None
     )
+    if offload is not None:
+        w.stats["evicted_under_load"] = 0
     finished_prompts: list[list[int]] = []
     bases = [[rng.randint(1, cfg.vocab) for _ in range(cfg.max_prompt)] for _ in range(3)]
     next_id = 0
@@ -734,6 +870,7 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
         return made[rid]
 
     pending: list = []
+    waited: dict[str, int] = {}
 
     def maybe_abort() -> None:
         if rng.random() < cfg.abort_p and sched.running:
@@ -761,6 +898,9 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
         except Unsupported as e:
             w.bump("stopped_unsupported")
             return {"seed": seed, "step": step, "error": None, "unsupported": str(e), "stats": w.stats}
+        except Crash as e:
+            w.bump(e.stat)
+            return {"seed": seed, "step": step, "error": None, "crash": str(e), "stats": w.stats}
         req_ids = list(out.num_scheduled_tokens)
         mro = ModelRunnerOutput(
             req_ids=req_ids,
@@ -791,7 +931,14 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
                     finished_prompts.append(list(made.pop(o.request_id).all_token_ids))
         if not cfg.async_sched:
             maybe_abort()
+        if offload is not None:
+            try:
+                check_waiting(sched, offload, waited, cfg.depth + 3)
+            except Mismatch as e:
+                return {"seed": seed, "step": step, "error": str(e), "stats": w.stats, "log": log[-6:]}
         if rng.random() < cfg.reset_p:
+            unprocessed = set(getattr(offload.cs, "_job_statuses", ())) if offload else set()
+            threshold = getattr(offload.cs, "_stale_job_threshold", None) if offload else None
             try:
                 # The engine's clearing pause also resets the connector (_reset_caches).
                 if sched.reset_prefix_cache(
@@ -804,6 +951,8 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
                 if offload is None or "Failed to reset KV cache" not in str(e):
                     raise
                 w.bump("reset_refused")
+            if offload is not None and getattr(offload.cs, "_stale_job_threshold", None) != threshold:
+                offload.on_connector_reset(unprocessed, w)
         if len(finished_prompts) > 30:
             del finished_prompts[:-30]
     return {"seed": seed, "error": None, "stats": w.stats}
@@ -834,6 +983,8 @@ def main() -> int:
         "--store-trigger", choices=["on_compute", "on_preemption"], default="on_compute",
         help="the offload extra config store_trigger",
     )
+    ap.add_argument("--reject-rate", type=float, default=0.0, help="chance the worker refuses a load")
+    ap.add_argument("--fatal-rate", type=float, default=0.0, help="chance a transfer fails fatally")
     ap.add_argument("--mutate", choices=MUTATIONS, default=None)
     ap.add_argument("--json", default=None)
     args = ap.parse_args()
@@ -847,8 +998,13 @@ def main() -> int:
         ap.error("--fail-rate must be in [0, 1) and needs --offload")
     if args.blocks_per_chunk < 1:
         ap.error("--blocks-per-chunk must be at least 1")
-    if args.mutate == "ack_early" and (not args.offload or args.fail_rate or not args.lag):
-        ap.error("--mutate ack_early needs --offload and --lag, and no --fail-rate")
+    for flag, rate in (("--reject-rate", args.reject_rate), ("--fatal-rate", args.fatal_rate)):
+        if not 0 <= rate < 1 or (rate and not args.offload):
+            ap.error(f"{flag} must be in [0, 1) and needs --offload")
+    if args.mutate == "ack_early" and (
+        not args.offload or args.fail_rate or args.reject_rate or args.fatal_rate or not args.lag
+    ):
+        ap.error("--mutate ack_early needs --offload and --lag, and no --fail-rate, --reject-rate or --fatal-rate")
     if args.mutate == "hide_failed_loads" and not args.fail_rate:
         ap.error("--mutate hide_failed_loads needs --fail-rate")
     if args.store_trigger == "on_preemption":
@@ -858,6 +1014,18 @@ def main() -> int:
             ap.error("this vLLM's offload worker has no on_preemption store trigger")
     if args.mutate == "preempt_store_unfenced" and args.store_trigger != "on_preemption":
         ap.error("--mutate preempt_store_unfenced needs --store-trigger on_preemption")
+    if args.mutate == "drop_rejected_load" and not args.reject_rate:
+        ap.error("--mutate drop_rejected_load needs --reject-rate")
+    if args.mutate == "release_fatal_store" and not args.fatal_rate:
+        ap.error("--mutate release_fatal_store needs --fatal-rate")
+    if args.reject_rate or args.fatal_rate:
+        from vllm.distributed.kv_transfer.kv_connector.v1.offloading import common, worker
+
+        # Rejected loads and fatal transfers reach the scheduler only since vLLM handles them.
+        if args.reject_rate and "_rejected_loads" not in open(worker.__file__).read():
+            ap.error("--reject-rate needs a vLLM whose offload worker reports rejected loads")
+        if args.fatal_rate and "fatal_jobs" not in common.OffloadingWorkerMetadata.__dataclass_fields__:
+            ap.error("--fatal-rate needs a vLLM whose offload worker reports fatal jobs")
     cfg = Config(
         block_size=args.block_size,
         num_blocks=args.num_blocks,
@@ -877,6 +1045,8 @@ def main() -> int:
         fail=args.fail_rate,
         blocks_per_chunk=args.blocks_per_chunk,
         store_trigger=args.store_trigger,
+        reject=args.reject_rate,
+        fatal=args.fatal_rate,
     )
     results = [run(s, args.steps, cfg, args.mutate) for s in range(args.seeds)]
     bad = [r for r in results if r["error"]]
@@ -891,7 +1061,10 @@ def main() -> int:
         with open(args.json, "w") as f:
             json.dump({"config": vars(args), "results": results}, f, indent=1, default=str)
     errors = [f"seed {r['seed']} step {r['step']}: {r['error']}" for r in bad]
-    summary = {"seeds": len(results), "mismatches": len(bad), "totals": totals}
+    summary = {
+        "seeds": len(results), "mismatches": len(bad), "crashes": sum("crash" in r for r in results),
+        "evicted_under_load": totals.get("evicted_under_load"), "totals": totals,
+    }
     print(json.dumps({**summary, "errors": errors}))
     return 1 if bad else 0
 
