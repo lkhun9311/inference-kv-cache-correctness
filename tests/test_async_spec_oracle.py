@@ -19,21 +19,29 @@ FUZZER = Path(__file__).resolve().parent.parent / "async-spec-decode" / "fuzz_as
 RUN = ["--window", "8", "--spec-k", "2", "--depth", "3", "--seeds", "6", "--steps", "300"]
 
 
-def run(*args: str) -> tuple[int, dict]:
+def vllm_src() -> Path:
     src = os.environ.get("VLLM_SRC")
     if not src:
         pytest.fail("set VLLM_SRC to a vLLM checkout")
-    src = str(Path(src).resolve())
+    return Path(src).resolve()
+
+
+def fuzz(*args: str) -> subprocess.CompletedProcess:
+    src = str(vllm_src())
     env = {
         **os.environ,
         "PYTHONPATH": src,
         "PYTHONDONTWRITEBYTECODE": "1",
         "VLLM_TARGET_DEVICE": "cpu",
     }
-    proc = subprocess.run(
+    return subprocess.run(
         [sys.executable, str(FUZZER), *args],
         cwd=src, env=env, capture_output=True, text=True, timeout=900,
     )
+
+
+def run(*args: str) -> tuple[int, dict]:
+    proc = fuzz(*args)
     lines = proc.stdout.strip().splitlines()
     assert lines, f"no summary line (exit {proc.returncode}):\n{proc.stderr[-3000:]}"
     return proc.returncode, json.loads(lines[-1])
@@ -122,3 +130,35 @@ def test_acking_a_transfer_before_its_data_moves_is_caught_in_every_seed():
     # reports the job done; reporting it at submission lets both happen mid-transfer.
     code, s = run(*RUN, "--offload", "--lag", "3", "--mutate", "ack_early")
     assert code == 1 and s["mismatches"] == s["seeds"], s["totals"]
+
+
+# Preemption stores only, with enough requests and output for preemptions to be common.
+PREEMPT = [*RUN, "--offload", "--lag", "3", "--max-seqs", "8", "--max-tokens", "32",
+           "--max-prompt", "20", "--store-trigger", "on_preemption"]
+
+
+def on_preemption_supported() -> bool:
+    worker = vllm_src() / "vllm/distributed/kv_transfer/kv_connector/v1/offloading/worker.py"
+    return "ON_PREEMPTION" in worker.read_text()
+
+
+def test_preemption_store_run_is_clean_or_refused():
+    if not on_preemption_supported():
+        proc = fuzz(*PREEMPT)
+        assert proc.returncode == 2, proc.stdout[-2000:]
+        assert "no on_preemption store trigger" in proc.stderr, proc.stderr[-2000:]
+        return
+    code, s = run(*PREEMPT)
+    assert (code, s["mismatches"]) == (0, 0), s["errors"]
+    for key in ("preemption_stores", "store_jobs", "flushed_jobs", "load_jobs"):
+        assert s["totals"].get(key, 0) > 0, f"{key} never reached: {s['totals']}"
+
+
+def test_unfenced_preemption_store_is_caught_in_every_seed():
+    # A preempted request's blocks are free when its store is created, so a block this
+    # step already reuses must be flushed in this step; the mutation drops that flush.
+    if not on_preemption_supported():
+        pytest.skip("this vLLM has no on_preemption store trigger")
+    code, s = run(*PREEMPT, "--mutate", "preempt_store_unfenced")
+    assert code == 1 and s["mismatches"] == s["seeds"], s["totals"]
+    assert any("after it was overwritten" in e for e in s["errors"]), s["errors"]

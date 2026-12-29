@@ -47,7 +47,8 @@ from vllm.v1.structured_output import StructuredOutputManager
 
 NULL_BLOCK_ID = 0
 ZERO = ("zero",)
-MUTATIONS = ["no_rollback", "swa_ignore_in_flight", "worker_no_rollback", "ignore_flush", "hide_failed_loads", "ack_early"]
+MUTATIONS = ["no_rollback", "swa_ignore_in_flight", "worker_no_rollback", "ignore_flush", "hide_failed_loads", "ack_early",
+             "preempt_store_unfenced"]
 
 
 class Mismatch(Exception):
@@ -81,6 +82,7 @@ class Config:
     sync_load_bytes: int = 0  # sync_load_budget_bytes: loads up to this size finish before the forward
     fail: float = 0.0  # probability that an async offload transfer fails
     blocks_per_chunk: int = 1  # GPU blocks per CPU chunk
+    store_trigger: str = "on_compute"  # the offload extra config `store_trigger`
 
 
 @dataclass
@@ -132,9 +134,14 @@ def make_scheduler(cfg: Config) -> Scheduler:
                 kv_role="kv_both",
                 kv_connector_extra_config={
                     "cpu_bytes_to_use": cfg.cpu_bytes,
-                    "offload_prompt_only": False,
                     "sync_load_budget_bytes": cfg.sync_load_bytes,
                     "blocks_per_chunk": cfg.blocks_per_chunk,
+                    # vLLM refuses offload_prompt_only together with on_preemption.
+                    **(
+                        {"store_trigger": cfg.store_trigger}
+                        if cfg.store_trigger != "on_compute"
+                        else {"offload_prompt_only": False}
+                    ),
                 },
                 kv_load_failure_policy="recompute",
             )
@@ -192,6 +199,17 @@ def make_scheduler(cfg: Config) -> Scheduler:
     )
 
 
+def supports_on_preemption() -> bool:
+    """Whether this vLLM's offload worker handles store_trigger="on_preemption"."""
+    import inspect
+
+    from vllm.distributed.kv_transfer.kv_connector.v1.offloading.worker import (
+        OffloadingConnectorWorker,
+    )
+
+    return "ON_PREEMPTION" in inspect.getsource(OffloadingConnectorWorker.handle_preemptions)
+
+
 class Offload:
     """The worker side of vLLM's OffloadingConnector, applied to the shadow.
 
@@ -206,6 +224,9 @@ class Offload:
     With `fail` > 0, an async transfer fails with that probability: a failed store leaves its CPU
     chunk undefined and a failed load its destination, and both are reported as `get_finished` does.
     This is all the scheduler may rely on, so a block it hands out while a transfer still uses it shows up.
+    With store_trigger="on_preemption", a store is submitted in the step that queued it, before the
+    forward and after the flushed jobs, as `handle_preemptions` queues it.
+    Its source blocks are already free, so only `jobs_to_flush` keeps them from being overwritten first.
     """
 
     def __init__(
@@ -241,6 +262,9 @@ class Offload:
         self.failed_recving: set[str] = set()
         self.invalid_block_ids: set[int] = set()
         cs = sched.connector.connector_scheduler
+        self.on_preemption = "on_preemption" in {
+            t.value for t in getattr(cs.config, "store_triggers", ())
+        }
         self.blocks_per_chunk = cs.config.blocks_per_chunk
         self.group_ids = [gc.group_idx for gc in cs.config.kv_group_configs]
         self.lag = lag
@@ -371,6 +395,12 @@ class Offload:
             job = meta.store_jobs.pop(job_id, None)
             if job is not None:
                 flushed.append((job_id, job))
+        if self.on_preemption:
+            # Every store is a preemption store; the unflushed ones join the deferred ones,
+            # which go after the waits.
+            w.bump("preemption_stores", len(flushed) + len(meta.store_jobs))
+            self.deferred.extend(meta.store_jobs.items())
+            meta.store_jobs.clear()
         if self.flush_first:
             # vLLM main: deferred stores being flushed, then flushed loads, then this
             # step's flushed stores; other deferred stores go after the wait.
@@ -472,6 +502,19 @@ def apply_mutation(sched: Scheduler, name: str) -> None:
         km.KVCacheManager.allocate_slots = eager
     elif name == "worker_no_rollback":
         pass  # A worker-side defect; apply_output models it.
+    elif name == "preempt_store_unfenced":
+        # The scheduler forgets to flush a new preemption store whose freed source
+        # blocks this step already reuses.
+        cs = sched.connector.connector_scheduler
+        orig_track = cs._track_store_job
+
+        def unfenced(*a, trigger, **k):
+            job_id = orig_track(*a, trigger=trigger, **k)
+            if trigger.value == "on_preemption":
+                cs._current_batch_jobs_to_flush.discard(job_id)
+            return job_id
+
+        cs._track_store_job = unfenced
     elif name in ("ignore_flush", "hide_failed_loads", "ack_early"):
         pass  # A worker-side defect; Offload models it.
     else:
@@ -508,6 +551,8 @@ def apply_output(
 
     Like the GPU, it writes every row's KV first, then runs attention for every row, then samples.
     """
+    if out.preempted_req_ids:
+        w.bump("preemptions", len(out.preempted_req_ids))
     for rid in set(out.finished_req_ids) | set(out.preempted_req_ids or ()):
         for d in (w.tables, w.computed, w.cpu_computed, w.prefill_len, w.tokens, w.drafts):
             d.pop(rid, None)
@@ -785,6 +830,10 @@ def main() -> int:
     ap.add_argument("--sync-load-bytes", type=int, default=0, help="sync_load_budget_bytes")
     ap.add_argument("--fail-rate", type=float, default=0.0, help="chance an async transfer fails")
     ap.add_argument("--blocks-per-chunk", type=int, default=1, help="GPU blocks per CPU chunk")
+    ap.add_argument(
+        "--store-trigger", choices=["on_compute", "on_preemption"], default="on_compute",
+        help="the offload extra config store_trigger",
+    )
     ap.add_argument("--mutate", choices=MUTATIONS, default=None)
     ap.add_argument("--json", default=None)
     args = ap.parse_args()
@@ -802,6 +851,13 @@ def main() -> int:
         ap.error("--mutate ack_early needs --offload and --lag, and no --fail-rate")
     if args.mutate == "hide_failed_loads" and not args.fail_rate:
         ap.error("--mutate hide_failed_loads needs --fail-rate")
+    if args.store_trigger == "on_preemption":
+        if not args.offload:
+            ap.error("--store-trigger on_preemption needs --offload")
+        if not supports_on_preemption():
+            ap.error("this vLLM's offload worker has no on_preemption store trigger")
+    if args.mutate == "preempt_store_unfenced" and args.store_trigger != "on_preemption":
+        ap.error("--mutate preempt_store_unfenced needs --store-trigger on_preemption")
     cfg = Config(
         block_size=args.block_size,
         num_blocks=args.num_blocks,
@@ -820,6 +876,7 @@ def main() -> int:
         sync_load_bytes=args.sync_load_bytes,
         fail=args.fail_rate,
         blocks_per_chunk=args.blocks_per_chunk,
+        store_trigger=args.store_trigger,
     )
     results = [run(s, args.steps, cfg, args.mutate) for s in range(args.seeds)]
     bad = [r for r in results if r["error"]]
