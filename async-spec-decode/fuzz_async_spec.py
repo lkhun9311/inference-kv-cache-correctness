@@ -342,7 +342,7 @@ class Offload:
 
     def check_new_stores(self, meta, w: Worker) -> None:
         """Check the CPU chunks the scheduler hands to this step's new stores, and its free pool."""
-        for c in set(self.quarantined).intersection(getattr(self.cs.manager, "_free_list", ())):
+        for c in set(self.quarantined).intersection(self.cs.manager._free_list if self.quarantined else ()):
             raise Mismatch(f"CPU chunk {c}, which fatal store job {self.quarantined[c]} may still write, is free")
         flushed = meta.jobs_to_flush or set()
         # The worker finishes a flushed load before it submits any store of this step.
@@ -367,7 +367,7 @@ class Offload:
         self.store_dead = True
         victims = [(job_id, job)] + [(j, self.running.pop(j)[1]) for j in self.queues["store"]]
         self.queues["store"].clear()
-        stale = getattr(self.cs, "_stale_job_threshold", 0)
+        stale = self.cs._stale_job_threshold
         for jid, jb in victims:
             self.completed[jid] = 1
             self.failed_jobs.add(jid)
@@ -937,8 +937,10 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
             except Mismatch as e:
                 return {"seed": seed, "step": step, "error": str(e), "stats": w.stats, "log": log[-6:]}
         if rng.random() < cfg.reset_p:
-            unprocessed = set(getattr(offload.cs, "_job_statuses", ())) if offload else set()
-            threshold = getattr(offload.cs, "_stale_job_threshold", None) if offload else None
+            # Fatal runs read these private fields directly, so a vLLM rename fails loudly.
+            fatal = offload is not None and offload.fatal
+            unprocessed = set(offload.cs._job_statuses) if fatal else set()
+            threshold = offload.cs._stale_job_threshold if fatal else None
             try:
                 # The engine's clearing pause also resets the connector (_reset_caches).
                 if sched.reset_prefix_cache(
@@ -951,7 +953,7 @@ def run(seed: int, steps: int, cfg: Config, mutate: str | None = None) -> dict:
                 if offload is None or "Failed to reset KV cache" not in str(e):
                     raise
                 w.bump("reset_refused")
-            if offload is not None and getattr(offload.cs, "_stale_job_threshold", None) != threshold:
+            if fatal and offload.cs._stale_job_threshold != threshold:
                 offload.on_connector_reset(unprocessed, w)
         if len(finished_prompts) > 30:
             del finished_prompts[:-30]
