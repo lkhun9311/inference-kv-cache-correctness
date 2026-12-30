@@ -1,0 +1,2 @@
+before: free sectors=0, free blocks=1
+DEFECT: _reserve_cpu_blocks raised ValueError: Cannot pop 2 leaves from a tree with 1 leaves
