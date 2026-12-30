@@ -134,9 +134,13 @@ def pairing_problems(entry: dict) -> list[str]:
         return out
     parent, fix = sides["parent"][0], sides["fix"][0]
     p_sum, f_sum = parent.get("summary") or {}, fix.get("summary") or {}
-    if parent.get("exit") == 0 or not parent.get("contains") or p_sum.get("mismatches") == 0:
-        out.append("the parent run must record a nonzero exit, a mismatch line, and no zero mismatch count")
-    if fix.get("exit") != 0 or f_sum.get("mismatches", 0) != 0:
+    # Both sides record a summary, so their seed and mismatch counts are compared, not defaulted.
+    for side, summ in (("parent", p_sum), ("fix", f_sum)):
+        if not all(isinstance(summ.get(k), int) for k in ("seeds", "mismatches")):
+            out.append(f"the {side} run must record summary seeds and mismatches")
+    if parent.get("exit") == 0 or not parent.get("contains") or not p_sum.get("mismatches"):
+        out.append("the parent run must record a nonzero exit, a mismatch line, and a nonzero mismatch count")
+    if fix.get("exit") != 0 or f_sum.get("mismatches") != 0:
         out.append(f"the fix run must record exit 0 and 0 mismatches, not exit {fix.get('exit')}")
     if set(fix.get("contains", [])) & set(parent.get("contains", [])):
         out.append("the fix run records the parent's mismatch line")
