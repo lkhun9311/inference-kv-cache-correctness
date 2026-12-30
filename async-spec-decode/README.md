@@ -66,14 +66,14 @@ It should be 0, since a load pins its chunks until it completes.
 With those pins dropped (a local probe, not a mutation), it rose to 4 and 7 in two 6-seed runs (`--lag 8`, `--cpu-bytes` 16384 and 32768), and the reads caught the wrong KV.
 
 At vLLM main `1a7544eed7`, 324 configurations of 6 seeds and 300 steps found no mismatch: block size 2, 4 and 8, window none, 5 and 16, 0 or 2 drafts, async depth 2 or 3 or the sync scheduler, lag 0, 2 and 5, and 24 or 64 blocks.
-They ran 407,335 stores, 64,104 loads and 39,870 flushed jobs, and checked 45,240,671 reads.
-That sweep ran before transfers were chained in order, so it allowed more orders than the real worker does; it had no sync loads.
+Rerun on 2026-12-30 with the fuzzer as of `2e19c90`, they ran 410,374 stores, 56,950 loads and 39,354 flushed jobs, and checked 44,820,501 reads ([`results/offload-324-1a7544eed7.jsonl`](results/offload-324-1a7544eed7.jsonl), made by `sweep.py offload-324`, 37 minutes with 6 parallel jobs on a shared machine).
+The first run of this sweep (407,335 stores, 64,104 loads, 39,870 flushed jobs, 45,240,671 reads) predates chaining transfers in order and left no raw output, so those numbers were replaced; neither run had sync loads.
 With `--offload`, each reset also resets the connector, as the engine's clearing pause does (`reset_connector=True`); the connector then flushes its in-flight stores.
 A reset while a load is in flight is refused before it reaches the connector (vllm#60552), so the loads a connector reset would flush are not reached.
 `--blocks-per-chunk K` puts K GPU blocks in one CPU chunk; a group's first block sits at slot `block_index % K` of its first chunk, as `iter_pointer_groups` lays it out.
 With K = 4, 2-token blocks and a 5-token window, the pinned vLLM stores a sliding-window chunk whose leading blocks are already null, and a shorter prefix hit later loads one of them into a block the window reads.
 That is [vllm#77321](https://github.com/vllm-project/vllm/issues/77321), reported by another user and fixed by [vllm#77329](https://github.com/vllm-project/vllm/pull/77329) (`required_suffix_blocks`).
-Its parent `00a9b287c5` failed 3 of 480 seeds across eight configurations; `ad8d071d51` failed none of the same 480, and vLLM main `1a7544eed7` none of 360.
+Its parent `00a9b287c5` failed 3 of 480 seeds across eight configurations; `ad8d071d51` failed none of the same 480, and vLLM main `1a7544eed7` none of 360 across six ([`results/vllm-77321-*.jsonl`](results/), made by `sweep.py vllm-77321` and `sweep.py vllm-77321-main`).
 `test_sliding_window_chunk_with_a_null_block_reproduces_vllm_77321` expects seed 1 to fail on a vLLM without the fix and seeds 0 and 1 to pass with it.
 
 `--store-trigger on_preemption` sets the offload extra config `store_trigger`, so the connector stores a request's computed chunks only when it is preempted; it needs `--offload`.
@@ -84,7 +84,8 @@ The fuzzer counts each step's `preempted_req_ids` (`preemptions`) and the preemp
 `--mutate preempt_store_unfenced` drops a new preemption store from the step's `jobs_to_flush`, as a scheduler that scanned the fences before creating the store would; the store then reads a block the forward has overwritten.
 With `--max-seqs 8 --max-tokens 32 --max-prompt 20 --lag 3` and the window, at vLLM main `1a7544eed7` the mutation is caught in 6 of 6 seeds and in 17 of 20; in the other three seeds no preemption store had a source block the same step wrote.
 One clean run of 20 seeds had 318 preemptions, 244 preemption stores, 153 flushed jobs and 399 loads, and checked 419,917 reads.
-32 configurations of 6 seeds with the same request mix (window none or 8, async or sync, lag 0 or 3, 1 or 2 blocks per chunk, fail rate 0 or 0.2) found no mismatch in 4,648 preemptions, 2,958 preemption stores and 5,643,459 checked reads.
+32 configurations of 6 seeds with the same request mix (window none or 8, async or sync, lag 0 or 3, 1 or 2 blocks per chunk, fail rate 0 or 0.2) found no mismatch in 4,601 preemptions, 2,923 preemption stores and 5,644,251 checked reads ([`results/on-preemption-32-1a7544eed7.jsonl`](results/on-preemption-32-1a7544eed7.jsonl), made by `sweep.py on-preemption-32`).
+This README first gave 4,648, 2,958 and 5,643,459 from a run with no raw output; the fuzzer as committed in `f4cc422` gives 4,602, 2,911 and 5,646,853, so that run used a version of the fuzzer that was never committed.
 What the model cannot express yet: more than one worker, and partial (torn) transfers.
 
 ## Results at vLLM `04493a5832`
