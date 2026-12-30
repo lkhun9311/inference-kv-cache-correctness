@@ -35,7 +35,7 @@ jobs:
       - run: |
           torch=$(grep -oE '^torch==[0-9.]+' vllm-src/requirements/cpu.txt | head -1)
           pip install "${torch}+cpu" --index-url https://download.pytorch.org/whl/cpu
-          pip install -r vllm-src/requirements/common.txt
+          pip install -r vllm-src/requirements/common.txt pytest
       - run: python findings/check.py --ci --vllm-src vllm-src
 
   transformers:
