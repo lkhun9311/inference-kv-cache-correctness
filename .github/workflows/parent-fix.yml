@@ -1,0 +1,64 @@
+name: parent-fix
+
+# Each job checks out one vLLM commit and installs its own torch pin, so a matrix of old commits is several minutes per commit.
+# It runs on what reaches dev or main, on pull requests, weekly and by hand, not on every feature-branch push.
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 2"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  commits:
+    permissions:
+      contents: read
+    name: vLLM commits from the findings ledger
+    runs-on: ubuntu-latest
+    outputs:
+      vllm: ${{ steps.matrix.outputs.vllm }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # The pairing rules are checked here too, so a wrong parent or fix outcome fails before any vLLM is installed.
+      - run: python findings/check.py
+      - id: matrix
+        run: echo "vllm=$(python findings/check.py --matrix)" >> "$GITHUB_OUTPUT"
+
+  rerun:
+    needs: commits
+    permissions:
+      contents: read
+    name: findings ledger at vLLM ${{ matrix.vllm }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every vLLM commit of a run not marked ci, the parent and fix of each paired bug among them.
+        vllm: ${{ fromJSON(needs.commits.outputs.vllm) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: vllm-project/vllm
+          ref: ${{ matrix.vllm }}
+          path: vllm-src
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: |
+          torch=$(grep -oE '^torch==[0-9.]+' vllm-src/requirements/cpu.txt | head -1)
+          pip install "${torch}+cpu" --index-url https://download.pytorch.org/whl/cpu
+          pip install -r vllm-src/requirements/common.txt pytest
+      - run: python findings/check.py --vllm-src vllm-src

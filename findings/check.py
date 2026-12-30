@@ -7,10 +7,12 @@ With `--vllm-src`, every run recorded at that checkout's commit is rerun and com
 With `--transformers`, every run recorded at the installed transformers version is rerun and compared.
 `--ci` also fails when a run marked `ci = true` names a commit or version other than the given one.
 `--record` rewrites the output files of the runs it reruns instead of comparing them.
+`--matrix` prints, as a JSON list, the vLLM commits of the runs not marked `ci`, for the parent-fix workflow.
 
     python findings/check.py
     python findings/check.py --vllm-src ../vllm --ci
     python findings/check.py --transformers --ci
+    python findings/check.py --matrix
 
 Exit 0 when everything matches, 1 on a mismatch, 2 when an engine is given and nothing is recorded at it.
 """
@@ -29,6 +31,8 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 ROLES = ("found", "found again", "reproduces", "found by reading")
 ORDERS = ("this repo first", "upstream first", "reported the same day")
+SIDES = ("parent", "fix")
+FUZZER_OUTCOMES = ("caught at the parent, clean at the fix", "not caught", "does not run")
 SHA = re.compile(r"[0-9a-f]{40}")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -72,8 +76,19 @@ def problems(entry: dict) -> list[str]:
             out.append("command is none without a no_command reason")
     elif not runs:
         out.append("a command without any recorded run")
-    if entry["role"] == "found by reading" and entry["command"] != "none":
-        out.append("a bug found by reading has no command here")
+    if entry["role"] == "found by reading":
+        outcome = entry.get("fuzzer_outcome")
+        if outcome not in FUZZER_OUTCOMES:
+            out.append(f"a bug found by reading needs fuzzer_outcome, one of {FUZZER_OUTCOMES}")
+        elif outcome == FUZZER_OUTCOMES[0]:
+            if entry["command"] == "none":
+                out.append("a bug caught by a fuzzer needs its command")
+        elif entry["command"] != "none":
+            out.append("a bug found by reading has a command only when a fuzzer caught it")
+        if outcome in FUZZER_OUTCOMES[1:] and "fuzzer_note" not in entry:
+            out.append(f"fuzzer_outcome {outcome!r} needs a fuzzer_note")
+    elif "fuzzer_outcome" in entry:
+        out.append("fuzzer_outcome is only for bugs found by reading")
     if entry["role"] in ("found", "found again"):
         for key in ("this_repo_commit", "upstream_report", "order"):
             if key not in entry:
@@ -91,12 +106,56 @@ def problems(entry: dict) -> list[str]:
             out.append(f"run commit {commit!r} is not a transformers version")
         if not r.get("contains") and not r.get("summary"):
             out.append(f"run at {commit} records neither contains nor summary")
+    return out + pairing_problems(entry)
+
+
+def pairing_problems(entry: dict) -> list[str]:
+    """A run marked `side = "parent"` must record the bug at `failing_commit`, and `side = "fix"` none at `fix_commit`."""
+    out = []
+    sides: dict[str, list[dict]] = {s: [] for s in SIDES}
+    for r in entry.get("runs", []):
+        if "side" not in r:
+            continue
+        if r["side"] not in SIDES:
+            out.append(f"side {r['side']!r} is not one of {SIDES}")
+            continue
+        sides[r["side"]].append(r)
+        key = "failing_commit" if r["side"] == "parent" else "fix_commit"
+        if r.get("commit") != entry.get(key):
+            out.append(f"the {r['side']} run names {r.get('commit')!r}, not the entry's {key}")
+        if r.get("ci"):
+            out.append(f"the {r['side']} run is marked ci; the parent-fix workflow reruns it")
+    out += [f"{len(rs)} runs have side {side!r}" for side, rs in sides.items() if len(rs) > 1]
+    if bool(sides["parent"]) != bool(sides["fix"]):
+        out.append("one side is recorded without the other")
+    if entry.get("fuzzer_outcome") == FUZZER_OUTCOMES[0] and not sides["parent"]:
+        out.append("a bug caught at the parent needs its parent and fix runs")
+    if not (sides["parent"] and sides["fix"]):
+        return out
+    parent, fix = sides["parent"][0], sides["fix"][0]
+    p_sum, f_sum = parent.get("summary") or {}, fix.get("summary") or {}
+    if parent.get("exit") == 0 or not parent.get("contains") or p_sum.get("mismatches") == 0:
+        out.append("the parent run must record a nonzero exit, a mismatch line, and no zero mismatch count")
+    if fix.get("exit") != 0 or f_sum.get("mismatches", 0) != 0:
+        out.append(f"the fix run must record exit 0 and 0 mismatches, not exit {fix.get('exit')}")
+    if set(fix.get("contains", [])) & set(parent.get("contains", [])):
+        out.append("the fix run records the parent's mismatch line")
+    if p_sum.get("seeds") != f_sum.get("seeds"):
+        out.append("the parent and fix runs record different seed counts")
     return out
 
 
-def outcome_problems(run: dict, stdout: str) -> list[str]:
+def absent_lines(entry: dict, run: dict) -> list[str]:
+    """For a fix run, the parent's mismatch lines, which its output must not show."""
+    if run.get("side") != "fix":
+        return []
+    return [s for r in entry.get("runs", []) if r.get("side") == "parent" for s in r.get("contains", [])]
+
+
+def outcome_problems(run: dict, stdout: str, absent: list[str] = ()) -> list[str]:
     """How `stdout` differs from the outcome the run records."""
     out = [f"output lacks {s!r}" for s in run.get("contains", []) if s not in stdout]
+    out += [f"output shows the parent's {s!r}" for s in absent if s in stdout]
     if run.get("summary"):
         lines = stdout.strip().splitlines()
         try:
@@ -142,9 +201,17 @@ def main() -> int:
     group.add_argument("--transformers", action="store_true", help="rerun at the installed transformers")
     ap.add_argument("--ci", action="store_true", help="fail when a ci run names another commit")
     ap.add_argument("--record", action="store_true", help="rewrite the output files of the rerun runs")
+    ap.add_argument("--matrix", action="store_true", help="print the vLLM commits of the runs not marked ci")
     ap.add_argument("files", nargs="*", type=Path, help="ledger files (default: findings/*.md)")
     args = ap.parse_args()
     files = args.files or sorted(p for p in HERE.glob("*.md") if p.name != "README.md")
+    if args.matrix:
+        if args.vllm_src or args.transformers or args.ci or args.record:
+            ap.error("--matrix takes no engine and no --ci or --record")
+        commits = sorted({r["commit"] for p in files for e in [parse(p)] if e["engine"] == "vllm"
+                          for r in e.get("runs", []) if not r["ci"]})
+        print(json.dumps(commits))
+        return 0
     engine = engine_at(args)
     failures, reran = 0, 0
 
@@ -169,7 +236,8 @@ def main() -> int:
             output = HERE / run["output"]
             recorded = output.read_text() if output.exists() else None
             if not args.record:
-                why = ["output file missing"] if recorded is None else outcome_problems(run, recorded)
+                why = ["output file missing"] if recorded is None else outcome_problems(
+                    run, recorded, absent_lines(entry, run))
                 report(not why, f"{where}: committed output", why)
             if not engine or entry["engine"] != engine[0]:
                 continue
@@ -182,7 +250,7 @@ def main() -> int:
             if args.record:
                 output.parent.mkdir(parents=True, exist_ok=True)
                 output.write_text(proc.stdout)
-            why = outcome_problems(run, proc.stdout)
+            why = outcome_problems(run, proc.stdout, absent_lines(entry, run))
             if proc.returncode != run["exit"]:
                 why.insert(0, f"exit {proc.returncode}, recorded {run['exit']}")
             if why and proc.stderr:
