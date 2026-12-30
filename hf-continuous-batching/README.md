@@ -97,6 +97,8 @@ Reduced to [`repro_cpu_swap_reserve_crash.py`](repro_cpu_swap_reserve_crash.py):
 Upstream: reported as [transformers#51792](https://github.com/huggingface/transformers/issues/51792) on 2026-12-06, after a search for an existing report (`_reserve_cpu_blocks`, `try_to_free_sectors`, `pop_leaves`, `Cannot pop`, `OffloadingManager`, `cpu_offload_space`, `CachePool`) found none.
 On one A10G, `generate_batch` finishes 6, 8 and 2 of 64 requests on main at `cpu_offload_space` 0.002, 0.004 and 0.008 GiB, and 64 of 64 with the fix: [`gpu-kit/`](gpu-kit/), [`results/gpu-a10g-2026-12-06/`](results/gpu-a10g-2026-12-06/).
 `_reserve_cpu_blocks` is identical on `main` at `fbdb715c41`.
+The issue was closed as completed on 2026-12-14 by [transformers#52068](https://github.com/huggingface/transformers/pull/52068) (`e1fed11e0e`, merged 2026-12-14), which frees the free sectors before counting free blocks.
+No release up to 5.27.1 contains it; see [`../findings/transformers-51792.md`](../findings/transformers-51792.md).
 
 ## Injected defects
 
