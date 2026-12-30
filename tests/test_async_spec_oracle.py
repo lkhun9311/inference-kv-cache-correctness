@@ -112,8 +112,9 @@ def test_sliding_window_chunk_with_a_null_block_reproduces_vllm_77321():
     # Four 2-token blocks per CPU chunk and a 5-token window: a chunk is stored while its
     # leading window blocks are already null, and a shorter prefix hit later loads one.
     # vllm#77329 (required_suffix_blocks) refuses such chunks.
-    state = Path(os.environ["VLLM_SRC"], "vllm/distributed/kv_transfer/kv_connector/v1/offloading/state.py")
-    fixed = state.exists() and "required_suffix_blocks" in state.read_text()
+    # The marker moved from offloading/state.py to offloading/scheduler/state.py upstream.
+    offloading = Path(os.environ["VLLM_SRC"], "vllm/distributed/kv_transfer/kv_connector/v1/offloading")
+    fixed = any("required_suffix_blocks" in f.read_text() for f in offloading.rglob("*.py"))
     code, s = run(
         "--offload", "--lag", "3", "--spec-k", "2", "--sync", "--block-size", "2",
         "--window", "5", "--num-blocks", "64", "--blocks-per-chunk", "4",
