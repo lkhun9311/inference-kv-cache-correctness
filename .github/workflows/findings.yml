@@ -1,0 +1,57 @@
+name: findings
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  vllm:
+    permissions:
+      contents: read
+    name: findings ledger against vLLM ${{ matrix.vllm }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The runs marked ci in findings/*.md are recorded at this commit; check.py --ci fails on any other.
+        vllm: [77b6d4ea221378f0c5e7e10ea70360bb25aaa6fc]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: vllm-project/vllm
+          ref: ${{ matrix.vllm }}
+          path: vllm-src
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: |
+          torch=$(grep -oE '^torch==[0-9.]+' vllm-src/requirements/cpu.txt | head -1)
+          pip install "${torch}+cpu" --index-url https://download.pytorch.org/whl/cpu
+          pip install -r vllm-src/requirements/common.txt
+      - run: python findings/check.py --ci --vllm-src vllm-src
+
+  transformers:
+    permissions:
+      contents: read
+    name: findings ledger against transformers 5.23.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install "torch==2.14.0+cpu" --index-url https://download.pytorch.org/whl/cpu
+          pip install "transformers==5.23.0" psutil
+      - run: python findings/check.py --ci --transformers
