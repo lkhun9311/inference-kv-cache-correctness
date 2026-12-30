@@ -63,5 +63,7 @@ def test_worker_logic_completes_one_store_and_one_load_with_host_engine(summary)
     assert run["steps"]["store_submitted"]["completed"] == {"1": 1}
     assert run["steps"]["load"]["completed"] == {"2": 1}
     assert run["steps"]["load"]["finished_recving"] == ["r1"]
+    assert all(step["failed"] == [] for step in run["steps"].values()), run["steps"]
+    assert run["steps"]["store_queued"]["finished_recving"] == run["steps"]["store_submitted"]["finished_recving"] == []
     assert run["cpu_chunk_holds_store_canary"] and run["other_cpu_chunks_zero"]
     assert run["gpu_block_holds_loaded_canary"] and run["other_gpu_blocks_zero"]

@@ -211,7 +211,7 @@ def run_substituted() -> dict:
     allowed: list[tuple[int, int]] = []
 
     def inside(ptr: int, size: int) -> bool:
-        return any(lo <= ptr and ptr + size <= hi for lo, hi in allowed)
+        return size >= 0 and any(lo <= ptr and ptr + size <= hi for lo, hi in allowed)
 
     class MemmoveStream(CopyStream):
         # Host memory has no second stream to order against, so the copy runs at submit.
