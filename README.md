@@ -33,7 +33,8 @@ Each bug in this README and its chapters has one file in [`findings/`](findings/
 
 The author also found and fixed the bugs below, all of the same kind: the KV offload connector reads or stores a block after the scheduler has freed it and given it to another request.
 They were found by reading the connector against the scheduler or by running it end to end on one GPU, and were reproduced with vLLM's own tests, not by the fuzzers here.
-They are listed because they are the same question asked at the connector, which none of the chapters above reaches yet.
+They are listed because they are the same question asked at the connector.
+Run at each fix's parent and at the fix, the fuzzers here catch none of them: none builds the HF3FS connector or an R-SWA group, and none resets the connector while a request runs; each ledger file names the configurations and seeds.
 
 | Bug | Fix |
 |---|---|
