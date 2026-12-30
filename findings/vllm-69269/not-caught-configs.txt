@@ -1,0 +1,8 @@
+--offload --window 0 --block-size 4 --sync --lag 0 --num-blocks 24 --max-tokens 32 --seeds 10 --steps 300
+--offload --window 5 --block-size 2 --sync --lag 0 --num-blocks 24 --max-tokens 32 --seeds 10 --steps 300
+--offload --window 0 --block-size 4 --sync --lag 3 --num-blocks 24 --max-tokens 32 --seeds 10 --steps 300
+--offload --window 5 --block-size 2 --sync --lag 3 --num-blocks 24 --max-tokens 32 --seeds 10 --steps 300
+--offload --window 0 --block-size 4 --depth 2 --lag 0 --num-blocks 24 --max-tokens 32 --seeds 10 --steps 300
+--offload --window 5 --block-size 2 --depth 2 --lag 0 --num-blocks 24 --max-tokens 32 --seeds 10 --steps 300
+--offload --window 0 --block-size 4 --depth 2 --lag 3 --num-blocks 24 --max-tokens 32 --seeds 10 --steps 300
+--offload --window 5 --block-size 2 --depth 2 --lag 3 --num-blocks 24 --max-tokens 32 --seeds 10 --steps 300

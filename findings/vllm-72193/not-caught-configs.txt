@@ -1,0 +1,32 @@
+--offload --window 3 --block-size 2 --sync --lag 0 --blocks-per-chunk 1 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 3 --block-size 2 --sync --lag 0 --blocks-per-chunk 2 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 3 --block-size 2 --sync --lag 3 --blocks-per-chunk 1 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 3 --block-size 2 --sync --lag 3 --blocks-per-chunk 2 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 3 --block-size 2 --depth 2 --lag 0 --blocks-per-chunk 1 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 3 --block-size 2 --depth 2 --lag 0 --blocks-per-chunk 2 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 3 --block-size 2 --depth 2 --lag 3 --blocks-per-chunk 1 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 3 --block-size 2 --depth 2 --lag 3 --blocks-per-chunk 2 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 3 --block-size 4 --sync --lag 0 --blocks-per-chunk 1 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 3 --block-size 4 --sync --lag 0 --blocks-per-chunk 2 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 3 --block-size 4 --sync --lag 3 --blocks-per-chunk 1 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 3 --block-size 4 --sync --lag 3 --blocks-per-chunk 2 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 3 --block-size 4 --depth 2 --lag 0 --blocks-per-chunk 1 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 3 --block-size 4 --depth 2 --lag 0 --blocks-per-chunk 2 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 3 --block-size 4 --depth 2 --lag 3 --blocks-per-chunk 1 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 3 --block-size 4 --depth 2 --lag 3 --blocks-per-chunk 2 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 8 --block-size 2 --sync --lag 0 --blocks-per-chunk 1 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 8 --block-size 2 --sync --lag 0 --blocks-per-chunk 2 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 8 --block-size 2 --sync --lag 3 --blocks-per-chunk 1 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 8 --block-size 2 --sync --lag 3 --blocks-per-chunk 2 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 8 --block-size 2 --depth 2 --lag 0 --blocks-per-chunk 1 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 8 --block-size 2 --depth 2 --lag 0 --blocks-per-chunk 2 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 8 --block-size 2 --depth 2 --lag 3 --blocks-per-chunk 1 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 8 --block-size 2 --depth 2 --lag 3 --blocks-per-chunk 2 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 8 --block-size 4 --sync --lag 0 --blocks-per-chunk 1 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 8 --block-size 4 --sync --lag 0 --blocks-per-chunk 2 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 8 --block-size 4 --sync --lag 3 --blocks-per-chunk 1 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 8 --block-size 4 --sync --lag 3 --blocks-per-chunk 2 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 8 --block-size 4 --depth 2 --lag 0 --blocks-per-chunk 1 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 8 --block-size 4 --depth 2 --lag 0 --blocks-per-chunk 2 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 8 --block-size 4 --depth 2 --lag 3 --blocks-per-chunk 1 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
+--offload --window 8 --block-size 4 --depth 2 --lag 3 --blocks-per-chunk 2 --num-blocks 32 --max-tokens 32 --seeds 12 --steps 300
